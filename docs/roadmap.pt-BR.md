@@ -65,17 +65,17 @@ A interface inteira do Charm num pacote, e um pull request pequeno do lado deles
 
 ## 11. Outras plataformas
 
-Cada uma um plugin próprio, dentro do [modelo de plugins](plugin-model.pt-BR.md). Estudadas no código em 26/12/2026; nada foi
-experimentado ainda.
+Cada uma um plugin próprio, dentro do [modelo de plugins](plugin-model.pt-BR.md). Estudadas no código em 26/12/2026, e feitas
+nesta ordem (decisão 120).
 
 | Plataforma | Como o Pockon falaria com ela | O que falta |
 |---|---|---|
-| Tucano | como um dos apps dela: código de pareamento, eventos ao vivo, aprovações; num servidor ou na nuvem dela | uma instalação no desktop só é alcançada da própria rede |
+| Tucano | um [tradutor](translators.pt-BR.md) no plugin, pela entrada que o aplicativo de celular do próprio Tucano usa; a pessoa informa o endereço e um código de conexão | o campo do código no painel; as duas placas; um Tucano que está só no computador da pessoa, que o serviço não alcança |
 | Orca | um ajudante pequeno no computador, pareado como o app de celular | o ajudante; o protocolo não é uma API pública |
 | T3 Code | um ajudante pequeno no computador, pela conexão local | o ajudante; eles não aceitam funcionalidades de fora |
-| OpenBot | o servidor MCP dele com a chave da pessoa: listar, mandar, esperar, parar | aprovar, e ser avisado do que acontece |
+| OpenBot (por último) | o servidor MCP dele com a chave da pessoa: listar, mandar, esperar, parar | aprovar, e ser avisado do que acontece |
 
-Orca e T3 Code podem dividir o ajudante. O logotipo de uma plataforma precisa da permissão do dono.
+Orca e T3 Code podem dividir o ajudante. O logotipo de uma plataforma é usado só como ícone do plugin dela e em vídeo que mostra a integração.
 
 ## Mais adiante: pessoas e workspaces (ideia, não começada)
 

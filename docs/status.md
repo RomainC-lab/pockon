@@ -126,10 +126,28 @@ down to 65.2 KB, for the network's buffers, and comes back.
    and what is missing.
    Found on 2026-12-26 by the end-to-end test: spoken to while its AI was down, an agent left the gadget on "Thinking…" from the
    second question on, and the reason of a wait never arrived. Fixed in the module and seen on the simulated screen; not on a board.
-4. **Other platforms, each a plugin of its own:** Tucano, OpenBot, Orca and T3 Code were studied in their code on 2026-12-26, nothing
-   tried yet. See the [roadmap](roadmap.md#11-other-platforms).
+4. **Other platforms, each a plugin of its own:** in the order Tucano, Orca, T3 Code, OpenBot. The Tucano plugin's screens and
+   living faces are written (`plugins/tucano`) and were approved by the owner on 2026-12-26. Its [translator](translators.md) speaks with a real Tucano
+   0.9.1 through the service: pairing, agents, a talk, a question, an approval, a routine and stopping, by
+   `plugins/tucano/tests/translator.e2e.ts`, with Tucano's test engine in the place of an AI and a stand-in for the gadget. Not tried: the
+   round board in this way, a new agent that Tuca proposes, a real AI. The whole path was tried on the square board on 2026-12-26 with
+   that Tucano, over the Wi-Fi: installed from the dashboard, agents and faces, a talk, a question with options and one by voice, an
+   approval, the answer aloud, the question before a stop (a stand-in heard and spoke, in the place of a voice account).
+   The round board did the same on 2026-12-26 beside the router, plus stopping an agent: some 21 ms a picture, and slow peaks still to look at.
+   There the package had come by the cable, and the hour of the last conversation, now the gadget's own, was tried only in the service's test.
+   The dashboard's dialog for the code is written and approved. Missing: reaching a Tucano that is only on the person's computer. The screens were tried on the simulator and the round board. On the
+   round board, before drawing: 6 to 13 ms a picture at rest, 16 to 30 while thinking, over the 20 ms guideline for fur and glass, with
+   single peaks up to 148 ms when a glass face arrives. Memory, on the computer: 1.5 MB at most on the round, 0.5 MB on the square.
+   On the square board, a whole picture: 9 to 12 ms, also with a fur face that thinks. Its battery cost was not measured. Orca, T3 Code and OpenBot were only studied. See the
+   [roadmap](roadmap.md#11-other-platforms).
 
 After that: development channel, signed images, AI limits, Bluetooth, Alarm, notices with a voice.
+
+Asked by the owner on 2026-12-26, for when the Tucano plugin works end to end: the store as a real app store, with a banner and a
+description of each plugin, apart from what is installed.
+
+**Known fault:** when several plugins call at once, one takes the screen, one more waits as a notice, and a third is dropped by the
+gadget (`notice_of_plugin` in `gadget/src/ui.c` holds one). Its card stays inside the plugin. The core needs a queue for all of them.
 
 ## Waiting for the owner
 

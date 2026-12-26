@@ -1,0 +1,31 @@
+{
+  "$schema": "../../schemas/manifest.schema.json",
+  "id": "tucano",
+  "version": "0.1.0",
+  "author": "Pockon",
+  "license": "Apache-2.0",
+  "permissions": [
+    "messages:send",
+    "messages:receive",
+    "talk:answer",
+    "voice:play",
+    "notices:show",
+    "background:run"
+  ],
+  "connect": {
+    "server": "http://127.0.0.1:7337",
+    "own_server": true,
+    "code": {
+      "path": "/pair",
+      "send": {
+        "code": "{code}",
+        "name": "Pockon",
+        "platform": "gadget"
+      },
+      "key": "key",
+      "header": "cookie",
+      "value": "tucano={key}"
+    }
+  },
+  "ram_kb": 2048
+}

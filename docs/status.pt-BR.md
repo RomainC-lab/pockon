@@ -126,10 +126,29 @@ cai a 65,2 KB, pelos buffers da rede, e volta.
    existe e o que falta.
    Achado em 26/12/2026 pelo teste de ponta a ponta: com a IA dele fora do ar, um agente deixava o gadget em "Pensando…" da segunda
    pergunta em diante, e o motivo da espera nunca chegava. Corrigido no módulo e visto na tela simulada; não numa placa.
-4. **Outras plataformas, cada uma um plugin próprio:** Tucano, OpenBot, Orca e T3 Code foram estudados no código em 26/12/2026, nada
-   foi experimentado ainda. Veja o [roadmap](roadmap.pt-BR.md#11-outras-plataformas).
+4. **Outras plataformas, cada uma um plugin próprio:** na ordem Tucano, Orca, T3 Code, OpenBot. As telas e os rostos vivos do
+   plugin do Tucano estão escritos (`plugins/tucano`) e foram aprovados pelo dono em 26/12/2026. O [tradutor](translators.pt-BR.md)
+   dele fala com um Tucano 0.9.1 de verdade pelo serviço: conexão, agentes, conversa, pergunta, aprovação, rotina e parar, por
+   `plugins/tucano/tests/translator.e2e.ts`, com o motor de teste do Tucano no lugar de uma IA e um substituto no lugar do gadget. Não
+   experimentado: a placa redonda desse jeito, um agente novo proposto pelo Tuca, uma IA de verdade. O caminho inteiro foi experimentado
+   na placa quadrada em 26/12/2026 com aquele Tucano, pelo Wi-Fi: instalado pelo painel, agentes e rostos, uma conversa, uma pergunta com
+   opções e uma por voz, uma aprovação, a resposta em voz alta, a pergunta antes de parar (um substituto ouviu e falou, no lugar de uma
+   conta de voz). A placa redonda fez o mesmo em 26/12/2026 perto do roteador, e também parou
+   um agente: uns 21 ms por imagem, com picos lentos ainda por ver. Nela o pacote tinha ido pelo cabo, e a hora da última conversa, que
+   agora é a do gadget, só foi experimentada no teste do serviço. A janela do código no painel está escrita e aprovada. Falta: alcançar um Tucano que está só no computador da pessoa. As telas foram experimentadas no simulador e na placa
+   redonda. Na placa redonda, antes de desenhar: 6 a 13 ms por quadro em repouso, 16 a 30 pensando, acima da meta de 20 ms na pelúcia e
+   no vidro, com picos isolados de até 148 ms quando chega um rosto de vidro. Memória, no computador: no máximo 1,5 MB na redonda e
+   0,5 MB na quadrada. Na placa quadrada, um quadro inteiro: 9 a 12 ms, também com um rosto de pelúcia que pensa. O gasto de bateria não foi medido. Orca, T3 Code e OpenBot foram só
+   estudados. Veja o [roadmap](roadmap.pt-BR.md#11-outras-plataformas).
 
 Depois disso: canal de desenvolvimento, imagens assinadas, limites da IA, Bluetooth, Alarme, avisos com voz.
+
+Pedido do dono em 26/12/2026, para quando o plugin do Tucano funcionar de ponta a ponta: a loja com cara de loja de aplicativos, com
+banner e descrição de cada plugin, separada do que está instalado.
+
+**Defeito conhecido:** quando vários plugins chamam ao mesmo tempo, um ocupa a tela, mais um espera como aviso, e o terceiro é
+descartado pelo gadget (`notice_of_plugin`, em `gadget/src/ui.c`, guarda um só). O cartão dele continua dentro do plugin. O core
+precisa de uma fila para todos.
 
 ## Esperando o dono
 
