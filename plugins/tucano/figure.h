@@ -18,6 +18,7 @@ typedef struct {
   int side;
   face_t *face;
   act_t act;
+  bool poor;  // there was no memory for its face: this one is not its own
   int64_t act_at, mix_at, born_at;  // born_at: when it began to arrive; 0 once it is here
   pose_t pose, from;
   bool moved;   // it was drawn, as `pose`
@@ -43,6 +44,7 @@ bool fig_work(fig_t *f, int ms);         // gets its picture ready, for up to `m
 void fig_arrive(fig_t *f);
 void fig_does(fig_t *f, act_t act);
 void fig_from(fig_t *f, const pose_t *pose);  // it goes on from there: another picture of it was on the screen
+extern bool (*fig_short)(void);  // asked for memory when there is none for a face: true when it gave some back
 bool fig_lacks(const fig_t *f);  // its drawing is not in the package, and has not come yet
 // How it is now, on `p`, which is started again around it. False when nothing that shows has changed.
 bool fig_paint(fig_t *f, pic_t *p, float x, float y, float side, float loud, const back_t *back);
