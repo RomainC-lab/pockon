@@ -19,9 +19,13 @@
 static const pk_api_t *other;
 static bool other_init(const pk_api_t *a) { return other = a, true; }
 static int other_screen, other_x, other_y;
-static char other_saw[32];
+static char other_saw[32], other_id[40];
+static int other_did = -1;
+static pk_notice_t other_tells;  // on any message
 static void other_event(const pk_event_t *ev) {
   if (ev->kind == PK_EV_OPEN || ev->kind == PK_EV_CLOSE) other_saw[strlen(other_saw)] = (ev->kind == PK_EV_OPEN ? '0' : 'a') + ev->screen;
+  if (ev->kind == PK_EV_NOTICE) snprintf(other_id, sizeof other_id, "%s", ev->data), other_did = ev->id;
+  if (ev->kind == PK_EV_MESSAGE) other->notify(&other_tells);
   if (ev->kind == PK_EV_TAP) other_x = ev->x, other_y = ev->y;
   if (ev->kind == PK_EV_ACTION && ev->id == 1) other->push(1);
   if (ev->kind == PK_EV_ACTION && ev->id == 2) other->pop();
@@ -113,24 +117,27 @@ static void sound(pk_sound_t s) {
   rings += s == PK_SOUND_FIND, notice_sounds += s == PK_SOUND_NOTICE, ask_sounds += s == PK_SOUND_ASK;
 }
 
-// Notices and approvals as the link holds them: the first is offered, what the person did is recorded.
+// Notices and approvals as the link holds them: each is offered, what the person did is recorded.
 static pk_msg_t inbox[PK_MSG_MAX];
 static int inbox_n;
 static char done_id[40];
 static int done_choice = -2;
 static void sync_inbox(void) {
   cloud.messages = inbox_n;
-  snprintf(cloud.message_head, sizeof cloud.message_head, "%s", inbox_n ? inbox[0].id : "");
+  cloud.messages_rev++;
 }
 static void push_message(pk_msg_t m) { inbox[inbox_n++] = m, sync_inbox(); }
-static bool message(pk_msg_t *out) {
-  if (!inbox_n) return false;
-  *out = inbox[0];
+static bool message(int i, pk_msg_t *out) {
+  if (i >= inbox_n) return false;
+  *out = inbox[i];
   return true;
 }
 static void message_done(const char *id, int choice) {
   snprintf(done_id, sizeof done_id, "%s", id), done_choice = choice;
-  memmove(inbox, inbox + 1, (size_t)(--inbox_n) * sizeof *inbox), sync_inbox();
+  int i = 0;
+  while (i < inbox_n && strcmp(inbox[i].id, id)) i++;
+  if (i < inbox_n) memmove(inbox + i, inbox + i + 1, (size_t)(--inbox_n - i) * sizeof *inbox);
+  sync_inbox();
 }
 static void cloud_found(const char *id, const char *how) {
   (void)id;
@@ -290,6 +297,8 @@ static void drag(int x, int y0, int y1, uint32_t t) {
     pk_ui_touch(true, x * panel->w / 240, (y0 + (y1 - y0) * k / 10) * panel->h / 240, t + k * 15);
   pk_ui_touch(false, 0, 0, t + 170);
 }
+// The band of a notice, over what the person is using.
+#define BAND panel->w / 2, pk_px(panel, panel->round ? 240 : 202)
 #define ON(name) EXPECT(!strcmp(pk_ui_screen_name(), name), "line %d: on %s, not %s", __LINE__, pk_ui_screen_name(), name)
 // A finger down the middle of the screen, at a height of the square panel.
 // The screen went off: lights it with a touch, then drags the lock up.
@@ -592,7 +601,7 @@ int main(int argc, char **argv) {
     pk_ui_tick(m);
     EXPECT(!strcmp(pk_ui_screen_name(), "message") && notice_sounds == 1, "a notice opens with its sound");
     draw(&fb, m), save(&fb, dir, "notice");
-    tap(OK_BTN, m + 100);
+    tap(OK_BTN, m + 600);
     EXPECT(!strcmp(done_id, "n1") && done_choice == -1 && !strcmp(pk_ui_screen_name(), "apps"), "OK marks it seen");
     push_message((pk_msg_t){.id = "a1", .ask = true, .from = "Claude Code", .title = "Rodar npm publish?",
                             .text = "Publica a versão 1.4.0 do pacote no registro.", .options = {"Negar", "Aprovar"},
@@ -603,9 +612,9 @@ int main(int argc, char **argv) {
     EXPECT(!strcmp(pk_ui_screen_name(), "message"), "an approval waits for a choice");
     drag(120, 4, 100, m + 1100), drag(120, 236, 150, m + 1150);
     EXPECT(!strcmp(pk_ui_screen_name(), "message") && inbox_n == 1, "no gesture closes or covers an approval");
-    draw(&fb, m + 1300), tap(RIGHT_BTN, m + 1300);
+    draw(&fb, m + 1550), tap(RIGHT_BTN, m + 1550);
     EXPECT(!strcmp(done_id, "a1") && done_choice == 1, "Aprovar answers 1");
-    pk_ui_tick(m + 1400), draw(&fb, m + 1400), save(&fb, dir, "approval-answered");
+    pk_ui_tick(m + 1650), draw(&fb, m + 1650), save(&fb, dir, "approval-answered");
     // Long text scrolls between the title bar and the buttons, which stay.
     push_message((pk_msg_t){.id = "a2", .ask = true, .from = "ERP", .title = "Liberar o pedido 4812 da Distribuidora Sul?",
                             .text = "Cliente novo, 38 itens, R$ 12.480,00 à vista. O limite de crédito aprovado é de "
@@ -633,6 +642,72 @@ int main(int argc, char **argv) {
     EXPECT(!strcmp(done_id, "a3") && done_choice == 0, "Negar answers 0");
     cloud = (pk_cloud_t){.state = PK_CLOUD_UNPAIRED, .code = "820629", .code_left_min = 9, .host = "pockon.cubo.company"};
     pk_ui_open("home", m + 121000);
+  }
+
+  // The one queue (docs/notices.md): what comes together sounds once, and shows one at a time, the decision first.
+  {
+    cloud = (pk_cloud_t){.state = PK_CLOUD_PAIRED, .owner = "Luiz", .messages_rev = cloud.messages_rev};
+    uint32_t m = 1200000;
+    pk_ui_open("home", m), pk_ui_wake(m), pk_ui_tick(m);
+    int before = notice_sounds, asked = ask_sounds;
+    push_message((pk_msg_t){.id = "k1", .from = "ERP", .title = "Pedido faturado", .text = "4812, da Distribuidora Sul."});
+    push_message((pk_msg_t){.id = "k2", .from = "Pockon", .whole = true, .title = "Comparar voos", .text = "O melhor é o de terça."});
+    push_message((pk_msg_t){.id = "k3", .ask = true, .from = "Claude Code", .title = "Rodar npm publish?", .text = "Publica a versão 1.4.0.",
+                            .options = {"Negar", "Aprovar"}, .noptions = 2});
+    pk_ui_tick(m += 100), draw(&fb, m), save(&fb, dir, "queue-ask");
+    EXPECT(notice_sounds == before && ask_sounds == asked + 1, "three together made %d sounds", notice_sounds - before + ask_sounds - asked);
+    tap(RIGHT_BTN, m += 600), pk_ui_tick(m += 100), draw(&fb, m), save(&fb, dir, "queue-next");
+    EXPECT(!strcmp(done_id, "k3") && done_choice == 1, "the decision was not first: %s", done_id);
+    ON("message");
+    tap(LEFT_BTN, m += 600), pk_ui_tick(m += 100), draw(&fb, m);
+    EXPECT(!strcmp(done_id, "k2"), "the answer was not before the news: %s", done_id);
+    ON("message");
+    tap(OK_BTN, m += 600), pk_ui_tick(m += 100);
+    EXPECT(!strcmp(done_id, "k1") && notice_sounds == before && ask_sounds == asked + 1, "the last one: %s", done_id);
+    ON("home");
+
+    // In the middle of something: a band, which goes by itself, and one that comes up under a finger opens nothing.
+    pk_ui_open("timer", m += 5000), pk_ui_wake(m), pk_ui_tick(m);
+    push_message((pk_msg_t){.id = "k4", .ask = true, .from = "Claude Code", .title = "Rodar as migrações?", .options = {"Negar", "Aprovar"}, .noptions = 2});
+    pk_ui_tick(m += 100), draw(&fb, m), save(&fb, dir, "queue-band");
+    ON("timer");
+    EXPECT(ask_sounds == asked + 2, "the band was silent");
+    touch_at(BAND, m += 100), pk_ui_tick(m += 100), draw(&fb, m);
+    ON("timer");
+    push_message((pk_msg_t){.id = "k5", .from = "ERP", .title = "Pedido faturado"}), pk_ui_tick(m += 6500), draw(&fb, m);
+    pk_ui_tick(m += 6500), draw(&fb, m), save(&fb, dir, "queue-band-gone");
+    ON("timer");
+    pk_ui_tick(m += 20000);  // nobody touched it for a while: they come up
+    ON("message");
+    draw(&fb, m), tap(LEFT_BTN, m += 600), pk_ui_tick(m += 100), draw(&fb, m), tap(OK_BTN, m += 600), pk_ui_tick(m += 100);
+    EXPECT(!inbox_n, "%d were left", inbox_n);
+    ON("timer");
+    // It comes up by itself just as the person taps, or leaves: no answer to it, and it is not taken for read.
+    pk_ui_open("home", m += 5000), pk_ui_wake(m);
+    push_message((pk_msg_t){.id = "s1", .ask = true, .from = "ERP", .title = "Pagar?", .options = {"Não", "Sim"}, .noptions = 2});
+    push_message((pk_msg_t){.id = "s2", .ask = true, .from = "ERP", .title = "Apagar?", .options = {"Não", "Sim"}, .noptions = 2});
+    pk_ui_tick(m += 100), draw(&fb, m), tap(RIGHT_BTN, m += 100), pk_ui_tick(m += 100);
+    EXPECT(inbox_n == 2, "a tap meant for what was there before answered %s", done_id);
+    draw(&fb, m), tap(RIGHT_BTN, m += 600), pk_ui_tick(m += 60), draw(&fb, m), tap(RIGHT_BTN, m += 100), pk_ui_tick(m += 100);
+    EXPECT(inbox_n == 1, "a double tap answered the next one too");
+    draw(&fb, m), tap(LEFT_BTN, m += 600), pk_ui_tick(m += 100);
+    pk_ui_open("home", m += 5000), pk_ui_wake(m);
+    push_message((pk_msg_t){.id = "s3", .from = "ERP", .title = "Pedido pago"}), pk_ui_tick(m += 100), draw(&fb, m);
+    ON("message");
+    pk_ui_button(PK_BTN_HOME, m += 100), pk_ui_tick(m += 100), draw(&fb, m), save(&fb, dir, "queue-kept");
+    ON("home");
+    EXPECT(inbox_n == 1, "nobody had read it");
+    inbox_n = 0, sync_inbox(), pk_ui_tick(m += 100);
+    // Answered on another gadget while the next one waits.
+    pk_ui_open("home", m += 5000), pk_ui_wake(m);
+    push_message((pk_msg_t){.id = "k6", .ask = true, .from = "ERP", .title = "Liberar?", .options = {"Não", "Sim"}, .noptions = 2});
+    push_message((pk_msg_t){.id = "k7", .from = "ERP", .title = "Estoque baixo"});
+    pk_ui_tick(m += 100), inbox[0] = inbox[1], inbox_n = 1, sync_inbox(), pk_ui_tick(m += 100), draw(&fb, m);
+    ON("message");
+    tap(OK_BTN, m += 600), pk_ui_tick(m += 100);
+    EXPECT(!strcmp(done_id, "k7"), "the one on the screen was not the next: %s", done_id);
+    ON("home");
+    cloud = (pk_cloud_t){.state = PK_CLOUD_UNPAIRED, .code = "820629", .code_left_min = 9, .host = "pockon.cubo.company", .messages_rev = cloud.messages_rev};
   }
 
   // Saving power (docs/power.md), with the default 30 s screen time, on the battery.
@@ -993,7 +1068,7 @@ int main(int argc, char **argv) {
     pk_ui_open("home", g), SHOT("rec-home");
     push_message((pk_msg_t){.id = "r0", .from = "Bia", .title = "Cheguei"}), pk_ui_tick(g += 100), draw(&fb, g);
     ON("message");
-    PRESS(OK_BTN);
+    g += 600, PRESS(OK_BTN);
     EXPECT(clicks + notice_sounds == quiet_before, "a sound while it records");
     pk_ui_touch(true, panel->w / 2, panel->round ? 300 : 180, g += 200), pk_ui_touch(false, 0, 0, g += 50), pk_ui_tick(g += 50);
     ON("recorder");
@@ -1144,6 +1219,9 @@ int main(int argc, char **argv) {
     SHOW("talk-reply-mute");
     done_id[0] = 0, said.state = PK_TALK_DONE;
     pk_ui_tick(g += 50), pk_ui_tick(g += 50);
+    ON("assistant");  // in the middle of it: only told, at the bottom
+    draw(&fb, g), save(&fb, dir, "talk-notice");
+    touch_at(BAND, g += 700), pk_ui_tick(g += 100);
     ON("message");
     draw(&fb, g), tap(OK_BTN, g += 100), pk_ui_tick(g += 100);
     ON("assistant");
@@ -1179,6 +1257,7 @@ int main(int argc, char **argv) {
     snprintf(jobs[0].title, sizeof jobs[0].title, "%s", en ? "Compare flights" : "Comparar voos");
     snprintf(jobs[0].doing, sizeof jobs[0].doing, "%s", en ? "Recife to Lisbon in March" : "Recife a Lisboa em março");
 #define ASK(...) wanted = (pk_order_t){.id = "o", __VA_ARGS__}, went = (pk_order_done_t){0}, pk_ui_tick(g += 100)
+    inbox_n = 0, sync_inbox();  // what was closed at once above still waits
     // A clock that runs keeps its place on Home: off with the ones of the tests before.
     for (int what = PK_DO_TIMER; what <= PK_DO_POMODORO; what++) ASK(.what = (pk_do_t)what, .act = PK_ACT_STOP);
     pk_ui_open("home", g += 3000);
@@ -1465,10 +1544,10 @@ int main(int argc, char **argv) {
   const t_part_t dice[] = {{PK_PART_CODE, "", "dice", 4}, {PK_PART_TEXT, "en", EN, sizeof EN}, {PK_PART_TEXT, "pt-BR", PT, sizeof PT},
                            {PK_PART_ICON, "", icon, 256}, {PK_PART_PERMISSION, "home:replace", "", 0},
                            {PK_PART_PERMISSION, "settings:add", "", 0}};
-  const t_part_t weather[] = {{PK_PART_CODE, "", "other", 5}, {PK_PART_ICON, "", icon, 256}};
+  const t_part_t weather[] = {{PK_PART_CODE, "", "other", 5}, {PK_PART_ICON, "", icon, 256}, {PK_PART_PERMISSION, "notices:show", "", 0}};
   t_code = PLUGINS, saved_lang = lang, nets = 1, l += 100000;
   memset(area, 0xFF, sizeof area);
-  t_sign(t_put(0, "dice", "?", dice, 6)), t_seal(t_put(PK_PACKAGE_STEP, "weather", "Clima", weather, 2));
+  t_sign(t_put(0, "dice", "?", dice, 6)), t_seal(t_put(PK_PACKAGE_STEP, "weather", "Clima", weather, 3));
 #define AT(ms) (l += (ms), clock_us = l * 1000LL, pk_ui_wake(l), pk_ui_tick(l), draw(&fb, l))
   // Both ask first, one after the other; allowed, they are with the apps.
   saved_apps = 1, pk_ui_init(&HOST, panel, 70, 60, true), AT(100);
@@ -1520,6 +1599,48 @@ int main(int argc, char **argv) {
   pk_ui_touch(false, 0, 0, l + 160), AT(800);
   EXPECT(other_screen == 0 && !strcmp(other_saw, "01b1b"), "it saw %s", other_saw);
   tap(RIGHT_BTN, l), AT(100), save(&fb, dir, "plugin-toast");
+  // Its notices in the queue: several answers become one, Depois keeps it, and what it asks is decided right there.
+  {
+    const pk_event_t tell = {.kind = PK_EV_MESSAGE};
+    static const char *const WHO[] = {"Lia", "Theo", "Bento"};
+    int before = notice_sounds, w = pk_plugins_find("weather");
+    AT(3000), pk_ui_open("home", l), AT(100), pk_plugins_open(w);
+    other_tells = (pk_notice_t){.id = "one", .kind = PK_NOTICE_REPLY, .who = "Lia", .title = "Lia respondeu", .text = "As vendas subiram 12%."};
+    pk_plugins_send(w, tell), AT(100), save(&fb, dir, "queue-plugin");
+    ON("message");
+    AT(700);
+    tap(LEFT_BTN, l), AT(100);
+    ON("home");
+    AT(2500);
+    for (int i = 0; i < 3; i++) {
+      other_tells = (pk_notice_t){.id = WHO[i], .kind = PK_NOTICE_REPLY, .who = WHO[i], .title = "Respondeu", .text = "x", .many = "%d respostas"};
+      pk_plugins_open(w), pk_plugins_send(w, tell), AT(100);
+    }
+    save(&fb, dir, "queue-plugin-many");
+    other_tells = (pk_notice_t){.id = "ask", .kind = PK_NOTICE_ASK, .who = "Lia", .title = "Enviar o relatório?", .text = "Vai para 12 clientes.", .option = {"Recusar", "Aprovar"}};
+    pk_plugins_open(w), pk_plugins_send(w, tell), AT(2500);
+    tap(LEFT_BTN, l), AT(100), save(&fb, dir, "queue-plugin-ask");  // Depois; the decision came after them
+    ON("message");
+    AT(700);
+    EXPECT(notice_sounds == before + 2, "%d sounds", notice_sounds - before);
+    tap(RIGHT_BTN, l), AT(100);
+    EXPECT(other_did == 2 && !strcmp(other_id, "ask"), "it heard %d of %s", other_did, other_id);
+    ON("home");
+    other_tells.id = "later", other_tells.option[0] = NULL;
+    pk_plugins_open(w), pk_plugins_send(w, tell), AT(3000), save(&fb, dir, "queue-plugin-decide"), AT(700);
+    tap(LEFT_BTN, l), AT(3000), save(&fb, dir, "queue-home");
+    ON("home");
+    touch_at(panel->w / 2, pk_px(panel, panel->round ? 247 : 181), l), AT(100), save(&fb, dir, "queue-list");
+    ON("notices");
+    touch_at(panel->w / 2, pk_px(panel, panel->round ? 105 : 71), l), AT(100), tap(RIGHT_BTN, l), AT(100);
+    ON("plugin-app");
+    EXPECT(other_did == 0 && !strcmp(other_id, "later"), "opened, it heard %d of %s", other_did, other_id);
+    pk_ui_button(PK_BTN_HOME, l), AT(100);
+    ON("home");  // its answers were seen there; what it asked still waits
+    save(&fb, dir, "queue-home-one");
+    pk_plugins_turn(w, false), AT(100), AT(100), pk_ui_open("notices", l), AT(100), save(&fb, dir, "queue-empty");
+    pk_plugins_turn(w, true), AT(100);
+  }
   // Settings: the list, one of them, off, on again, removed.
   AT(3000), pk_ui_open("plugins", l), AT(100), save(&fb, dir, "plugins-list");
   int first_y = panel->round ? 124 : 71;
