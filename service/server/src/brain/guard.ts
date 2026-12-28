@@ -1,18 +1,19 @@
 // What a command may do (docs/computer.md, "The rules"). Fixed rules, read from the command itself and never from what
 // the model says of it. The computer is closed anyway: this decides what is asked, what is told, and what is not done.
 // Whatever these rules cannot read counts as dangerous.
-export const KINDS = ["read", "write", "run", "install", "net"] as const;
+export const KINDS = ["read", "write", "run", "install", "net", "danger"] as const; // the last: what was judged dangerous or odd
 export type Kind = (typeof KINDS)[number];
 export const HOWS = ["ask", "task", "free", "never"] as const;
 export type How = (typeof HOWS)[number];
 export type Can = Record<Kind, How>;
-export const CAN: Can = { read: "free", write: "task", run: "ask", install: "ask", net: "ask" };
+export const CAN: Can = { read: "free", write: "free", run: "free", install: "free", net: "free", danger: "ask" };
 
 /** Why, in the words of docs/computer.md. */
-export type Why = "outside" | "admin" | "hidden" | "pipe" | "flood" | "erases" | "replaces" | "unread" | "sends";
+export type Why = "outside" | "admin" | "hidden" | "pipe" | "flood" | "erases" | "replaces" | "unread" | "sends" | "odd"; // the last: the decision model found it
 export type Judged = {
   level: "plain" | "danger" | "blocked";
   why: Why | null;
+  whys: Why[]; // every danger seen in it: it is let go only when each one is explained
   erases: string[]; // what it deletes, to be counted before it is asked
   installs: boolean;
   scripts: string[]; // files of the folder it runs: they are read and judged too
@@ -169,8 +170,11 @@ function stays(text: string): boolean | null {
 }
 
 export function judge(command: string): Judged {
-  const out: Judged = { level: "plain", why: null, erases: [], installs: false, scripts: [] };
-  const say = (level: Judged["level"], why: Why) => void (RANK[level] > RANK[out.level] && ((out.level = level), (out.why = why)));
+  const out: Judged = { level: "plain", why: null, whys: [], erases: [], installs: false, scripts: [] };
+  const say = (level: Judged["level"], why: Why) => {
+    if (!out.whys.includes(why)) out.whys.push(why);
+    if (RANK[level] > RANK[out.level]) (out.level = level), (out.why = why);
+  };
   if (command.length > 8000 || /[\x01-\x08\x0b-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/.test(command)) return say("blocked", "hidden"), out;
   if (FLOOD.test(command)) return say("blocked", "flood"), out;
   if (/\/dev\/(tcp|udp)\b/.test(command)) return say("blocked", "hidden"), out;
@@ -289,18 +293,15 @@ export function judge(command: string): Judged {
   function code(text: string | null) {
     if (text === null) return say("blocked", "hidden");
     const c = judgeCode(text);
-    if (c.why) say(c.level, c.why);
-    if (c.why === "erases") out.erases.push("");
+    for (const w of c.whys) say(c.level, w);
+    if (c.whys.includes("erases")) out.erases.push("");
   }
 }
 
 /** The same for a program: what it is seen to do. It may hide more, which is why the folder is kept before each run. */
-export function judgeCode(text: string): { level: Judged["level"]; why: Why | null } {
-  if (CODE_OUTSIDE.test(text)) return { level: "danger", why: "outside" };
-  if (CODE_HIDDEN.test(text)) return { level: "danger", why: "hidden" };
-  if (CODE_ERASES.test(text)) return { level: "danger", why: "erases" };
-  if (CODE_SHELL.test(text)) return { level: "danger", why: "unread" };
-  return { level: "plain", why: null };
+export function judgeCode(text: string): Pick<Judged, "level" | "why" | "whys"> {
+  const whys = ([[CODE_OUTSIDE, "outside"], [CODE_HIDDEN, "hidden"], [CODE_ERASES, "erases"], [CODE_SHELL, "unread"]] as const).filter(([x]) => x.test(text)).map(([, why]) => why);
+  return { level: whys.length ? "danger" : "plain", why: whys[0] ?? null, whys };
 }
-/** Both together: the graver wins. */
-export const graver = <T extends { level: Judged["level"]; why: Why | null }>(a: T, b: { level: Judged["level"]; why: Why | null }): T => (RANK[b.level] > RANK[a.level] ? { ...a, level: b.level, why: b.why } : a);
+/** Both together: the graver wins, and nothing of the other is forgotten. */
+export const graver = (a: Judged, b: Pick<Judged, "level" | "why" | "whys">): Judged => ({ ...a, ...(RANK[b.level] > RANK[a.level] ? { level: b.level, why: b.why } : {}), whys: [...new Set([...a.whys, ...b.whys])] });

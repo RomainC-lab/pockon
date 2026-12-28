@@ -30,7 +30,7 @@ const outer: Outer[] = ([
   ["correio", "Correio", "search_messages", "Searches the mailbox.", { query: { type: "string" } }, "free"],
   ["correio", "Correio", "send_message", "Sends an e-mail.", { to: { type: "string" }, subject: { type: "string" }, body: { type: "string" } }, "ask"],
 ] as const).map(([service, title, name, about, properties, rule]) => ({
-  name: `${service}__${name}`, rule, service: { title } as Outer["service"],
+  name: `${service}__${name}`, rule, chosen: false, service: { title } as Outer["service"],
   tool: { name, title: name, about, input: { type: "object", properties }, reads: rule === "free", erases: false, mark: "" },
 }));
 

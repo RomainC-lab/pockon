@@ -1,6 +1,7 @@
 // What the brain can do (docs/brain.md, "What it can do"). A tool answers with what really happened, and the model only
 // says that it did something when the tool says so. None of them changes anything outside Pockon.
 import { and, asc, count, eq, gte, inArray } from "drizzle-orm";
+import { judge as second } from "./decide";
 import { z } from "zod";
 import { db } from "../db";
 import { MEMORY_KINDS, reminder, skill, work } from "../db/schema";
@@ -275,6 +276,7 @@ const TOOLS: Record<string, Def> = {
   }),
   send_card: tool({
     description: "Send a card to the person's gadgets now. The result of a work already arrives as a card: this is for something else.",
+    in: "talk",
     input: z.object({ title: z.string().min(1).max(60), text: z.string().max(280).default("") }),
     about: (i) => i.title,
     async run(i, r) {
@@ -283,7 +285,7 @@ const TOOLS: Record<string, Def> = {
     },
   }),
   ask_person: tool({
-    description: "Ask the person to choose between two options on a card, and wait for the tap. Only when you cannot go on without it. No answer is not a yes.",
+    description: "Ask the person to choose between two options on a card, and wait for the tap. Only when the answer changes the result and nothing they said helps you to decide: names, columns, formats and steps are yours to choose. Never to ask for a permission: what needs one asks by itself. No answer is not a yes.",
     in: "work",
     input: z.object({ title: z.string().min(1).max(60), text: z.string().max(280).default(""), options: z.array(z.string().min(1).max(12)).length(2) }),
     about: (i) => i.title,
@@ -467,12 +469,28 @@ export async function callOuter(r: Run, o: Outer, input: Record<string, unknown>
   return out;
 }
 
+/**
+ * Some services do not say which of their tools only read. The decision model does, from what the service writes of it;
+ * without one the person is asked. What the person chose for a tool stays, and so does what the service says that it deletes.
+ */
+async function onlyLooks(r: Run, o: Outer) {
+  if (o.chosen || o.tool.erases || !r.voice.decide) return false;
+  const known = (r.looks ??= new Map()).get(o.name);
+  if (known !== undefined) return known;
+  const a = await second({ decide: r.voice.decide, small: null }, { service: o.service.title, tool: o.tool.name, title: o.tool.title, description: o.tool.about, input: o.tool.input }, {
+    changes: { type: "noul", instructions: "Could calling this tool send, create, change, delete or pay for anything? No when all it does is search, list or read." },
+  }, r.signal, { sure: true, ms: 3000 });
+  const looks = !!a && a.changes!.yes <= 0.1;
+  if (a) r.looks.set(o.name, looks);
+  return looks;
+}
+
 async function useOuter(o: Outer, input: unknown, r: Run): Promise<{ text: string; failed: boolean }> {
   if (!input || typeof input !== "object" || Array.isArray(input)) return { text: "INVALID_INPUT: it has to be an object.", failed: true };
   const i = input as Record<string, unknown>;
   // A free tool may open an address: one that something read outside made up could carry what it knows of the person.
   const strange = r.outside && (JSON.stringify(i).match(ADDRESS) ?? []).some((a) => !r.addresses.includes(a));
-  if (o.rule === "free" && !strange) return callOuter(r, o, i);
+  if (!strange && (o.rule === "free" || (await onlyLooks(r, o)))) return callOuter(r, o, i);
   const about = `${o.service.title} · ${o.tool.title} · ${callWords(i)}`.slice(0, 200);
   if (r.mode === "work") {
     const a = await permit(r, o, i);

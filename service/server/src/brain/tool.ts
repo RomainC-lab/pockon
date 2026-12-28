@@ -25,6 +25,9 @@ export type Run = {
   offer?: { title: string; request: string }; // the next step it would take, for the person to accept
   hands?: boolean; // the gadget it talks from does what it is asked (its firmware says so)
   allowed?: Set<string>; // what the person said yes to for the rest of this work
+  before?: Set<string>; // the files that were there when this work first touched its computer
+  foreign?: Set<string>; // the ones that came from the internet in it
+  tapped?: number; // when they last said yes on a card
   stopped?: boolean; // they said that it goes no further on its computer
   about?: string; // what it is part of, for the lists
   routine?: { id: number; trusts: string[] };
@@ -32,6 +35,7 @@ export type Run = {
   doing?: (about: string) => Promise<void>; // a work says what it is at
   ask?: (title: string, text: string, options: string[], look?: Look) => Promise<AskResult>; // a work asks the person, and waits
   outer?: Outer[]; // the tools of the services the person connected
+  looks?: Map<string, boolean>; // which of them only read, as the decision model says
   found?: Set<string>; // of those, when they are many, the ones it looked for
 };
 

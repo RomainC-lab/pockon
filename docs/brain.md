@@ -158,8 +158,8 @@ publish with any name. So the list shows who published each one, and the seal go
 
 | Rule | What happens | Starts here |
 |---|---|---|
-| Sem pedir (Without asking) | it just does it | what the service itself says only reads |
-| Pede o seu sim (Asks for your yes) | a card shows exactly what will be sent, and nothing goes without a yes | everything else, also when the service does not say |
+| Sem pedir (Without asking) | it just does it | what only reads: the service says it, or the decision model, when there is one |
+| Pede o seu sim (Asks for your yes) | a card shows exactly what will be sent, and nothing goes without a yes | everything else, also when nobody can say |
 | Não usa (Not used) | the model does not even know of it | |
 
 - **The yes is for that request, as it is written.** What was approved is what goes, and it is never sent twice, not even when the service

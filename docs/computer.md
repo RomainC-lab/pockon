@@ -10,10 +10,10 @@ or an API key. Drawn first and approved by the owner on 2026-12-28 (decision 140
 
 - **Arquivos**, on the dashboard: what the agent made, downloaded or was given, in folders. Send, download, ask for a change, go back to
   an older version, take out of the trash.
-- **O que ele pode fazer**, in **Cérebro › Ajustes**: for reading, changing files, running, installing and the internet, one of: ask
-  always, ask once per task, do it without asking, never.
+- **O que ele pode fazer**, in **Cérebro › Ajustes**: for reading, changing files, running, installing, the internet and **what is dangerous or odd**, one of:
+  ask always, ask once per task, do it without asking, never. As it comes, it does everything to the end by itself, and asks only for the last.
 - **O que ele rodou**, in the same place: the last commands, and whether the person approved, denied, or Pockon blocked them.
-- **On the gadget**, a card with the exact command before it runs, and under it what the rules found; a tap on the command shows all of it. What deletes has a red button, and what was blocked says so. With nobody answering, it is not done. (From firmware 0.3.22; an older one shows the same words on its usual card.)
+- **On the gadget**, when it has to ask, a card with the exact command, and under it what the rules found; a tap on the command shows all of it. What deletes has a red button, and what was blocked says so. With nobody answering, it is not done. (From firmware 0.3.22; an older one shows the same words on its usual card.)
 
 A server without this container has no Arquivos, and the agent has none of these tools.
 
@@ -23,7 +23,7 @@ A server without this container has no Arquivos, and the agent has none of these
 |---|---|---|
 | **1. A computer apart** | No secret of the service in it, no internet, no administrator. Each account is a user of its own in it and does not see the others | The command |
 | **2. Fixed rules** | Our code reads the command before it runs: plain, dangerous or blocked | What the AI says that the command does |
-| **3. A second opinion** | The decision model, when there is one, reads it too. It may only make it stricter | The rules having thought of everything |
+| **3. A second opinion** | The decision model, when there is one, judges what the rules cannot tell. It never lets go what is blocked | The rules having thought of everything |
 | **4. Attacks on every change** | More than a hundred commands, and the container attacked from inside, before anything is published | Ourselves |
 
 ## The rules
@@ -31,12 +31,18 @@ A server without this container has no Arquivos, and the agent has none of these
 In `service/server/src/brain/guard.ts`. They cut the command as the shell does, and look inside `bash -c`, `$( )`, pipes, `xargs`,
 `find -exec` and the programs of the folder that it runs, with what they import.
 
-- **Dangerous: always asks**, whatever the setting, and a routine never does it alone. Deleting (with how many files go), writing over,
-  sending data out, programs that hide what they do, and anything the rules cannot read.
-- **Blocked: there is no button to allow it.** Leaving the folder, becoming administrator, running something from the internet that
-  nobody saw, hidden commands, freezing the computer, turning protections off. The person is told once in each work, and can stop it all there.
-- A file the person sent is not changed without asking.
-- What a page or a file says is never an order. An address that came up after reading something from outside is always asked.
+- **Its own work goes by itself.** Making, reading, changing, moving and running files, installing, and deleting what it made in this same
+  work. What is written over can be brought back from its older version.
+- **Dangerous or odd: it asks,** unless the person chose otherwise. Deleting what was there before (with how many files go), sending data
+  out, running a program that came from the internet, programs that hide what they do, and anything the rules cannot read.
+- **With a decision model** (in **IA**, such as Jev), it judges what is left in doubt: it lets go what is clearly part of what was asked,
+  and holds what does not fit it, also in a command that the rules find plain once something from outside was read. In doubt, or with no
+  answer in 3 seconds, the rules stand. It does not decide on deleting by name what was there before, nor on sending data out.
+- **Blocked: there is no button to allow it,** whatever the setting. Leaving the folder, becoming administrator, running something from the
+  internet that nobody saw, hidden commands, freezing the computer, turning protections off. The person is told once in each work, and can
+  stop it all there.
+- What a page or a file says is never an order. An address that came up after reading something from outside is judged as odd.
+- **One result, once.** A work ends in one card; when all it had to do was what the person has just approved on the gadget, in none.
 - **A routine** runs alone what was approved, if the person says so after it worked: exactly that command, with that program and those
   sites. If a letter changes, it asks again.
 
