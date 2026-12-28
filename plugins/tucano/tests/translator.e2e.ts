@@ -82,6 +82,22 @@ test("a talk: said once, answered once", async () => {
   expect(await time(minutes(3000))).toEqual(await time());
 }, 60_000);
 
+test("what it is doing is told while it works, and nothing of it after the answer", async () => {
+  const from = got.length, began = Date.now(), dbs = agents[1].id;
+  await ask({ op: "say", agent: dbs, key: "work1", text: `lembre e procure: o porteiro guarda a chave ${Date.now()}` }); // what it knows already is no work
+  await until((m) => m.type === "progress" && m.text, 6_000);
+  const told = Date.now() - began;
+  await until((m) => m.type === "reply", 15_000);
+  console.log(`first said after ${told} ms:`, JSON.stringify(got.slice(from).map((m) => m.text ?? m.type)));
+  expect(got.slice(from).every((m) => m.type !== "progress" || m.agent === dbs)).toBe(true);
+  // A long one with nothing to say of it is not a stream of messages.
+  const quiet = got.length;
+  await ask({ op: "say", agent: dbs, key: "work2", text: "oi, demore 4s" });
+  await until((m) => m.type === "reply", 15_000);
+  expect(got.slice(quiet).filter((m) => m.type === "progress").length).toBeLessThanOrEqual(3);
+  await expect(until((m) => m.type === "progress", 2500)).rejects.toThrow();
+}, 60_000);
+
 test("a question, answered on the gadget, wakes the agent", async () => {
   await ask({ op: "say", agent: lia, key: "k2", text: "me ajuda a decidir" });
   const q = await until((m) => m.type === "question");
@@ -294,6 +310,44 @@ test("each gadget with a connection of its own: another person's agents, and not
   expect((await ask({ op: "last", agent: hers })).asked).toBe("oi, aqui é a Ana");
   gadget = mineIs, taken = nowTook;
 }, 90_000);
+
+test("two gadgets, each with a connection of its own, to the same account: what is asked on one is told on it alone", async () => {
+  const one = gadget, oneTook = taken, rpc = await app2();
+  const two = (await (await call("/api/device/register", { body: { board: "b4", model: "waveshare-154", version: "0.4.0" } })).json()) as typeof gadget;
+  gadget = two, taken = undefined;
+  expect((await api("/api/devices/pair", { body: { code: (await status({ wantCode: true })).code } })).status).toBe(200);
+  await call("/api/device/plugins", { token: two.token, body: { chip: 9, api: [0, 9], free: 7e6, largest: 7e6, list: [{ id: "tucano", version: "0.1.0", name: "Tucano", state: "on", signed: false, size: 9000 }] } });
+  const pkg = ((await (await api("/api/plugins")).json()) as any).packages.find((p: any) => p.plugin === "tucano").id;
+  expect((await api(`/api/plugins/${pkg}/connect`, { body: { gadget: two.id, code: code() } })).status).toBe(200);
+  const speak = (m: any) => ["reply", "question", "ended"].includes(m.type);
+  const ofTwo = { is: two, took: taken as string | undefined }, ofOne = { is: one, took: oneTook };
+  const on = async <T>(g: typeof ofOne, run: () => Promise<T>) => {
+    gadget = g.is, taken = g.took;
+    try { return await run(); } finally { g.took = taken; }
+  };
+  const quiet = (g: typeof ofOne, ms = 6000) => on(g, () => expect(until(speak, ms)).rejects.toThrow());
+  await on(ofTwo, () => ask({ op: "agents" })); // its line is there
+  // One, then the other, in the same talk.
+  for (const [here, there, key] of [[ofOne, ofTwo, "a"], [ofTwo, ofOne, "b"]] as const) {
+    await on(here, () => ask({ op: "say", agent: lia, key: `same${key}`, text: `oi, sou o gadget ${key}` }));
+    expect(await on(here, () => until(speak))).toMatchObject({ type: "reply", agent: lia });
+    await quiet(there);
+  }
+  // A question too, and what comes after the answer.
+  await on(ofOne, () => ask({ op: "say", agent: lia, key: "sameq", text: "me ajuda a decidir" }));
+  const q = await on(ofOne, () => until(speak));
+  expect(q.type).toBe("question");
+  await quiet(ofTwo);
+  await on(ofOne, () => ask({ op: "answer", id: q.id, answers: q.questions.map((x: any) => (x.choices.length ? (x.many ? { picks: [0] } : { pick: 0 }) : { text: "Pode ser" })) }));
+  expect((await on(ofOne, () => until(speak))).type).toBe("reply");
+  await quiet(ofTwo);
+  // Said in the app after that: both hear of it, as two phones do.
+  await rpc("sendMessage", { conversationId: await rpc("openDm", { agentId: lia }), text: "oi, daqui do app" });
+  for (const g of [ofOne, ofTwo]) expect((await on(g, () => until(speak, 15_000))).type).toBe("reply");
+  gadget = two; // the rest is of one gadget
+  expect((await api(`/api/devices/${two.id}`, { method: "DELETE" })).status).toBe(200);
+  gadget = one, taken = ofOne.took;
+}, 180_000);
 
 test("what Tucano tells a phone, it tells the gadget: talks that were never on it", async () => {
   const rpc = await app2(), s = await rpc("snapshot");

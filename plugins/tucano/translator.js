@@ -19,7 +19,7 @@
   const places = new Map(); // agent -> their one conversation with the person. Tuca has several: Tucano says which, each time
   const convs = new Map(), people = new Map(), lasts = new Map(); // conversation id -> it; person id -> name; conversation id -> { by, text, at }, what was said last
   const jobs = new Map(), open = new Map(), titles = new Map(); // what each reply came to; the ones that wait for the person; what each request is about
-  let kept = { here: {}, on: {}, at: 0, told: [] }; // here: the conversations whose last words came from a gadget; on: which one
+  let kept = { here: {}, on: {}, away: {}, at: 0, told: [] }; // here: the conversations whose last words came from a gadget; on: which one; away: from a gadget with a connection of its own
   let line = "", calls = new Map(), last = 0, ready = null, me = "", zone = "UTC";
 
   // ---------------------------------------------------------------- texts
@@ -195,11 +195,12 @@
     for (const g of await pockon.gadgets()) if (g.id !== gadget.id) await pockon.send({ type: "decided", id }, { gadget: g.id, ttl: 6 * 3600 });
   }
 
+  const head = (s) => (s || "").trim().slice(0, 2000);
   /** Whether this message of the person is the one they said on the gadget. The next one there is of the app. */
   function ours(m) {
     const e = mine.get(m.conversationId);
     if (!e || e.id) return !!e && e.id === m.id;
-    if (Date.now() - e.from > 15000 || m.at < e.from - 5000 || (e.text && e.text.trim() !== (m.text || "").trim())) return false;
+    if (Date.now() - e.from > 15000 || m.at < e.from - 5000 || (e.text && head(e.text) !== head(m.text))) return false;
     e.id = m.id;
     return true;
   }
@@ -223,10 +224,13 @@
       wrote.set(m.conversationId, Math.max(m.at, wrote.get(m.conversationId) || 0));
       // The person went on in the app: the conversation is there now.
       if (kept.here[m.conversationId] && m.at > kept.at) delete kept.here[m.conversationId], pockon.keep(kept);
+      if (kept.away[m.conversationId]) delete kept.away[m.conversationId], pockon.keep(kept);
       return;
     }
     const r = m.run;
     if (r && r.status === "working") told.delete(`e ${m.id}`); // tried again, or gone on with: what it comes to is news
+    const doer = does.get(m.conversationId);
+    if (doer && doer.m.id === m.id) doer.m = m; // what waits to be told is told only while it still works
     if (asked.has(m.id) && !waits(m)) asked.delete(m.id), send({ type: "decided", id: m.id });
     for (const [id, c] of cards) if (c.message === m.id && !c.open(m)) cards.delete(id), send({ type: "decided", id });
     if (!r || m.author.kind !== "agent") return;
@@ -240,6 +244,7 @@
       const card = question(m);
       return card && first(id) ? sendIn(m.conversationId, card) : undefined;
     }
+    if (r.status === "working") return doing(m);
     if (!OVER[r.status]) return;
     if (settling.has(id)) return void settling.set(id, m);
     if (told.has(`e ${id}`)) return;
@@ -250,6 +255,35 @@
       const last = settling.get(id);
       settling.delete(id), over(last);
     });
+  }
+
+  // What it does now, in Tucano's own words ("Reading the page"), as its app shows. Not each change: a gadget's battery pays for it.
+  const PACE = 1500, does = new Map(); // conversation -> { m: the last of its message, said, at, soon }
+  const THINKS = ["Pensou", "Pensando", "Pausou", "Thought", "Thinking", "Paused"];
+  const idle = (x) => x.work === "think" || THINKS.includes(x.label);
+  function doing(m) {
+    const at = m.conversationId;
+    if (kept.here[at] === CHANNEL && (m.run.depth || 0) > 1) return; // the agents among themselves
+    const d = does.get(at) || { said: "", at: 0, seen: 0, soon: false };
+    if (d.m && d.m.id !== m.id) d.said = "", d.seen = 0;
+    d.m = m;
+    does.delete(at), does.set(at, d);
+    if (does.size > 60) does.delete(does.keys().next().value);
+    if (d.soon) return;
+    d.soon = true;
+    wait(Math.max(50, d.at + PACE - Date.now())).then(async () => {
+      const g = (await pockon.gadgets()).find((g) => g.id === kept.on[at]), now = d.m, work = (now.run.steps || []).filter((x) => !idle(x));
+      // One that was quick is still told, once.
+      const step = work.filter((x) => x.status === "running").pop() || (work.length > d.seen && work[work.length - 1]);
+      d.soon = false;
+      if (now.run.status !== "working" || !kept.here[at]) return;
+      d.seen = work.length;
+      // Nothing to say of it: the gadget says that it thinks.
+      const text = step ? cut(oneLine(step.label), 200).text : (now.text || "").trim() ? (WORDS[g && g.language] || WORDS.en).writes : "";
+      if (text === d.said) return;
+      d.said = text, d.at = Date.now();
+      pockon.send({ type: "progress", agent: now.author.id, text }, { key: `does ${now.author.id}`, ttl: 60, ...(kept.on[at] ? { gadget: kept.on[at] } : {}) });
+    }).catch((e) => ((d.soon = false), pockon.log(`doing: ${e.message}`)));
   }
 
   function over(m) {
@@ -381,11 +415,18 @@
       const still = n.kind === "approval" ? [...approvals.values()].some((a) => a.conversationId === at) : [...recent.values()].some((m) => m.conversationId === at && waits(m));
       if (!still) return;
     }
+    const works = [...routines.values()].some((r) => r.conversationId === at && (n.title || "").endsWith(` · ${r.name}`));
+    // Tucano calls each of the person's devices; what they asked on another gadget is told there. A routine that came by
+    // itself is told on all of them.
+    const away = at && ["done", "failed", "question", "approval"].includes(n.kind) && kept.away[at];
+    if (away && (!works || away === RUN)) {
+      if (works && n.kind !== "question" && n.kind !== "approval") kept.away[at] = 1, pockon.keep(kept);
+      return;
+    }
     if (at && n.kind === "approval") {
       const all = [...approvals.values()].filter((a) => a.conversationId === at);
       if (all.length) return all.forEach((a) => approval(a, true));
     }
-    const works = [...routines.values()].some((r) => r.conversationId === at && (n.title || "").endsWith(` · ${r.name}`));
     if (at && (works || n.kind === "done" || n.kind === "question")) {
       const m = recent.get(n.messageId) || [...recent.values()].reverse().find((m) => m.conversationId === at && (n.kind === "question" ? waits(m) : OVER[m.run.status]));
       if (m && !(m.run.status === "done" && m.run.noNews)) return message(m, true);
@@ -399,13 +440,13 @@
     en: { days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], every: "Every day", work: "Monday to Friday", once: "Once", month: (d) => `Every month, day ${d}`, at: "at", and: "and",
       week: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], today: "Today", tomorrow: "Tomorrow", yesterday: "Yesterday", date: (d, m) => `${m}/${d}`,
       ago: (n) => (n < 1 ? "just now" : n < 60 ? `${n} min ago` : `${Math.floor(n / 60)} h ago`), you: "You", trigger: "When something happens", off: "Off", last: "Last time", good: "it worked", bad: "it failed", never: "Has not run yet",
-      waits: "Waiting for you", decide: "To decide", none: "Nothing now", talks: "Talks", news: (n) => `${n} with news`, noNews: "Nothing new", routines: "Routines", next: "Next:", noRoutines: "None is on",
+      writes: "Writing the answer", waits: "Waiting for you", decide: "To decide", none: "Nothing now", talks: "Talks", news: (n) => `${n} with news`, noNews: "Nothing new", routines: "Routines", next: "Next:", noRoutines: "None is on",
       done: "Today", works: (n) => (n === 1 ? "1 job done" : `${n} jobs done`), noWorks: "Nothing yet", approve: "Approve", question: "Question", proposal: "Proposal", create: (n) => `Create ${n}?`, team: (n) => `Create ${n} agents?`,
       change: (n) => `Change ${n}?`, idea: "An idea", failed: "It failed", paused: "It stopped for you to say if it goes on.", limit: "The AI plan reached its limit.", cut: "It was cut in the middle.", wrong: "Something went wrong.", empty: "Nothing said yet." },
     "pt-BR": { days: ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"], every: "Todo dia", work: "De segunda a sexta", once: "Uma vez", month: (d) => `Todo mês, dia ${d}`, at: "às", and: "e",
       week: ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"], today: "Hoje", tomorrow: "Amanhã", yesterday: "Ontem", date: (d, m) => `Dia ${d}/${m}`,
       ago: (n) => (n < 1 ? "agora" : n < 60 ? `há ${n} min` : `há ${Math.floor(n / 60)} h`), you: "Você", trigger: "Quando algo acontece", off: "Desligada", last: "Última vez", good: "deu certo", bad: "falhou", never: "Ainda não rodou",
-      waits: "Esperam você", decide: "Para decidir", none: "Nada agora", talks: "Conversas", news: (n) => `${n} com novidade`, noNews: "Nada novo", routines: "Rotinas", next: "Próxima:", noRoutines: "Nenhuma ligada",
+      writes: "Escrevendo a resposta", waits: "Esperam você", decide: "Para decidir", none: "Nada agora", talks: "Conversas", news: (n) => `${n} com novidade`, noNews: "Nada novo", routines: "Rotinas", next: "Próxima:", noRoutines: "Nenhuma ligada",
       done: "Hoje", works: (n) => (n === 1 ? "1 trabalho pronto" : `${n} trabalhos prontos`), noWorks: "Nada ainda", approve: "Aprovar", question: "Pergunta", proposal: "Proposta", create: (n) => `Criar ${n}?`, team: (n) => `Criar ${n} agentes?`,
       change: (n) => `Mudar ${n}?`, idea: "Uma ideia", failed: "Falhou", paused: "Parou para você dizer se continua.", limit: "O limite do plano acabou.", cut: "Foi interrompido no meio.", wrong: "Algo deu errado.", empty: "Nada dito ainda." },
   };
@@ -469,8 +510,20 @@
     if (!places.has(agent)) places.set(agent, await live("openDm", { agentId: agent }));
     return places.get(agent);
   };
+  const RUN = 2; // in `kept.away`: a routine or a job that was started there; 1: words
+  /** On another gadget of the person's, with a connection of its own: its answer is told there, not here. */
+  function elsewhere({ me: who, conversation, text }) {
+    if (me && who !== me) return;
+    mine.set(conversation, { from: Date.now(), text });
+    delete kept.here[conversation], delete kept.on[conversation], delete kept.away[conversation];
+    kept.away[conversation] = text === NOT_SAID ? RUN : 1;
+    for (const old of Object.keys(kept.away).slice(0, -60)) delete kept.away[old];
+    pockon.keep(kept);
+  }
   function here(conversation, agent, gadget, text) {
     mine.set(conversation, { from: Date.now(), text });
+    if (pockon.tell) pockon.tell({ me, conversation, text: text && head(text) }); // a service from before 0.3.1 has none
+    delete kept.away[conversation];
     delete kept.here[conversation]; // the newest goes last, and the oldest leaves
     kept.here[conversation] = agent, kept.on[conversation] = gadget.id;
     for (const old of Object.keys(kept.here).slice(0, -60)) delete kept.here[old];
@@ -501,7 +554,7 @@
     const which = n === 0 ? w.today : n === 1 ? w.tomorrow : n === -1 ? w.yesterday : n > 1 && n < 7 ? w.week[d.getUTCDay()] : w.date(d.getUTCDate(), d.getUTCMonth() + 1);
     return only ? which : `${which}, ${w.at} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}`;
   }
-  const worked = (r) => (r.steps || []).some((x) => x.status !== "running" && x.work !== "think" && !["Pensou", "Pensando", "Pausou", "Thought", "Thinking", "Paused"].includes(x.label));
+  const worked = (r) => (r.steps || []).some((x) => x.status !== "running" && !idle(x));
 
   /** Every message, also of what the gadget has nothing to do with: only what the menu shows of it stays. */
   function note(m) {
@@ -718,7 +771,7 @@
 
   pockon.plugin({
     start(state) {
-      if (state && state.here) kept = { told: [], on: {}, ...state };
+      if (state && state.here) kept = { told: [], on: {}, away: {}, ...state };
       connect(0);
     },
     async ask(data, gadget) {
@@ -728,6 +781,7 @@
       if (was && !asked.has(id)) others(id, gadget).catch((e) => pockon.log(`others: ${e.message}`));
       return answer;
     },
+    told: elsewhere,
     async speakers() {
       await ready;
       return present().slice(0, 64).map(({ id, name }) => ({ id, name: name.slice(0, 80) }));
