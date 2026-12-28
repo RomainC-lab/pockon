@@ -130,8 +130,8 @@ their assets.
 
 ## What works
 
-Pockon's own firmware was started on one board on 2026-12-28: the screen's driver, touch chip, codec and Wi-Fi answer, and
-screens are driven by cable. The rest below was tested on two boards with the firmware Pockon came from (Agentes Charm), and
+With Pockon's own firmware, on one board, on 2026-12-28: screen, touch, brightness, speaker, volume, microphone and Wi-Fi.
+The rest below was tested on two boards with the firmware Pockon came from (Agentes Charm), and
 is still to be seen here: screen, touch, talking with BOOT and hearing the reply, battery and charging (also off USB),
 Wi-Fi setup (portal and cable), pairing, conversation, screenshots, flashing from scratch with the install page and
 updates over Wi-Fi.

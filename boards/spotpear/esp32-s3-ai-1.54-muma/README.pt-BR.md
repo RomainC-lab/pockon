@@ -130,8 +130,8 @@ Organização da flash (16 MB): dois espaços de 4 MB para o core, para uma atua
 
 ## O que funciona
 
-O firmware do próprio Pockon ligou numa placa em 28/12/2026: o driver da tela, o chip de toque, o codec e o Wi-Fi respondem, e
-as telas são comandadas pelo cabo. O resto abaixo foi testado em duas placas com o firmware de onde o Pockon veio (Agentes
+Com o firmware do próprio Pockon, numa placa, em 28/12/2026: tela, toque, brilho, alto-falante, volume, microfone e Wi-Fi.
+O resto abaixo foi testado em duas placas com o firmware de onde o Pockon veio (Agentes
 Charm), e ainda precisa ser visto aqui: tela, toque, falar pelo BOOT e ouvir a resposta, bateria e carga (também fora do USB),
 configuração do Wi-Fi (pelo portal e pelo cabo), pareamento, conversa, print da tela, gravação do zero pela página
 de instalação e atualizações pelo Wi-Fi.
