@@ -151,7 +151,17 @@ const PATIENCE = 20_000;
 /** An open line to Orca: `ask` for one answer, `follow` for one that goes on. */
 function line(how) {
   const waits = new Map(), id = () => hex(c.random(8));
-  let ready, failed, over = false;
+  let ready, failed, over = false, watching = false;
+  /** One clock for all that waits: the box gives few of them. */
+  async function watch() {
+    if (watching) return;
+    watching = true;
+    while (!over && [...waits.values()].some((w) => w.until)) {
+      await pockon.wait(1000);
+      for (const [n, w] of waits) if (w.until < Date.now()) waits.delete(n), w.no(new Error(`${w.method}: no answer`));
+    }
+    watching = false;
+  }
   const opened = new Promise((yes, no) => ((ready = yes), (failed = no)));
   const wire = channel({
     ...how,
@@ -179,8 +189,8 @@ function line(how) {
       const n = id();
       return new Promise((yes, no) => {
         if (over || !wire.send(JSON.stringify({ id: n, method, ...(params === undefined ? {} : { params }) }))) return no(new Error("no line to Orca"));
-        waits.set(n, { yes, no });
-        pockon.wait(patience).then(() => waits.delete(n) && no(new Error(`${method}: no answer`)));
+        waits.set(n, { yes, no, method, until: Date.now() + patience });
+        watch();
       });
     },
     follow(method, params, on, no = () => {}) {
@@ -228,3 +238,409 @@ async function pair(code) {
     l.close();
   }
 }
+
+// ------------------------------------------------------------------ the line that stays
+
+const TEXT_MAX = 2600, FITS = 4000, DAY = 86_400_000;
+const LONG = 60_000, NEAR = 120_000; // a work this long is worth telling; and how long what waits stays quiet while they are at the computer
+let secret, now = null, seen = Promise.resolve(), cell = "", tries = 0;
+let kept = { mine: {}, told: [], seq: 0, epoch: "" }; // mine: the conversations whose last words came from a gadget: id -> { gadget, at }
+
+const size = (s) => bytes(s).length;
+function cut(s, room = TEXT_MAX) {
+  s = String(s ?? "").trim();
+  const b = bytes(s);
+  if (b.length <= room) return { text: s };
+  let end = room;
+  while ((b[end] & 0xc0) === 0x80) end--;
+  return { text: text(b.slice(0, end)), more: true };
+}
+const short = (s, room) => cut(String(s ?? "").replace(/\s+/g, " "), room).text;
+const save = () => pockon.keep(kept);
+/** Once, also after the service starts again. */
+function first(what) {
+  if (kept.told.includes(what)) return false;
+  kept.told = [...kept.told, what].slice(-80);
+  save();
+  return true;
+}
+
+function dial() {
+  const more = { closed: fell };
+  if (!secret.relay) return line({ ...more, secret, at: secret.path });
+  const r = { ...secret.relay, cell: cell || secret.relay.cell };
+  return byRelay(r, secret, r.token, { ...more, moved: (to) => ((cell = to), l.close(), fell(new Error("moved"))) });
+}
+let l;
+async function connect() {
+  const mine = (l = dial());
+  try {
+    await mine.opened;
+    await mine.ask("runtime.clientCapabilities.update", { clientCapabilities: CAN });
+    if (secret.relay) mine.ask("pairing.getEndpoints", { resumeConfirmReqId: `resume-${base64url(c.random(16))}` }).then(({ relay }) => relay && (cell = relay.cellUrl), () => {});
+    await begin(mine);
+    (now = mine), (tries = 0);
+    beat(mine);
+  } catch (e) {
+    mine.close(), fell(e, mine);
+  }
+}
+let again = false;
+async function fell(e, which = l) {
+  if (which !== l || again) return;
+  now = null;
+  if (e?.refused) return pockon.over();
+  again = true;
+  if (e?.message !== "moved") pockon.log(`the line fell: ${e?.message}`);
+  // The relay's own reasons: too many tries wait; a computer that changed its door is looked up.
+  const wait = e?.relay === 4429 ? 120_000 : e?.message === "moved" ? 100 : Math.min(1000 * 2 ** tries++, 60_000) + Math.floor(c.random(1)[0] * 4);
+  await pockon.wait(wait);
+  if (secret.relay && e?.message !== "moved") await door().catch((x) => pockon.log(`director: ${x.message}`));
+  again = false;
+  connect();
+}
+/** Which of the relay's servers has the computer now. */
+async function door() {
+  const r = await pockon.http(`${secret.relay.director}/v1/resolve`, { method: "POST", json: { v: 1, relayHostId: secret.relay.host, resumeToken: secret.relay.token } });
+  if (r.status === 200) cell = JSON.parse(r.body).cellUrl ?? cell;
+}
+/** A line may die without a word: it is asked now and then. */
+async function beat(which) {
+  for (;;) {
+    await pockon.wait(180_000);
+    if (which !== now) return;
+    try {
+      await which.ask("notifications.getMissedSince", { lastSeenSeq: kept.seq, epoch: kept.epoch });
+    } catch (e) {
+      return which === now && (which.close(), fell(e, which));
+    }
+  }
+}
+/** For what the person does: it waits a little for a line that comes back. */
+async function open() {
+  for (let i = 0; i < 24 && !now; i++) await pockon.wait(250);
+  if (!now) throw new Error("away");
+  return now;
+}
+
+// ------------------------------------------------------------------ what is there
+
+const chats = new Map(), cards = new Map(); // conversation -> its status as Orca tells it; card -> { id: of its conversation, item }
+const trees = new Map(); // project -> a place of it to work in, for the ones without git
+let places = [], bots = [], works = [], looked = 0, looking = null;
+
+const NAMES = { claude: "Claude", codex: "Codex", opencode: "OpenCode", gemini: "Gemini", cursor: "Cursor", copilot: "Copilot", amp: "Amp", pi: "Pi", grok: "Grok", droid: "Droid", kimi: "Kimi", kiro: "Kiro", goose: "Goose", antigravity: "Antigravity" };
+const named = (a) => NAMES[a] ?? String(a ?? "").slice(0, 1).toUpperCase() + String(a ?? "").slice(1, 24);
+const STATE = { working: "works", blocked: "waits", waiting: "waits", done: "done" };
+
+/** Everything that Orca's own list has, at most once a second. */
+function look(on, fresh) {
+  if (looking) return looking;
+  if (!fresh && Date.now() - looked < 1000) return Promise.resolve();
+  looking = (async () => {
+    const [ps, b] = await Promise.all([on.ask("worktree.ps", {}), on.ask("bots.list").catch(() => ({ bots: [] }))]);
+    const all = [], homes = new Map();
+    for (const w of ps.worktrees ?? []) {
+      if (w.isArchived) continue;
+      if (w.isMainWorktree || !trees.has(w.repoId)) trees.set(w.repoId, w.worktreeId);
+      for (const a of w.agents ?? []) {
+        if (a.parentPaneKey) continue; // the helpers of an agent are its own business
+        const main = w.isMainWorktree || w.workspaceKind !== "git", id = a.orcaSessionId ?? a.paneKey;
+        const it = {
+          id, chat: !!a.orcaSessionId, pane: a.paneKey, title: short(w.bot ? a.conversationName || w.displayName : (main && a.conversationName) || w.displayName || w.repo, 90), place: short(w.repo, 60), who: a.agentType,
+          state: chats.get(id)?.status === "attention" ? "waits" : a.interrupted ? "stopped" : STATE[a.state] ?? "done", at: a.stateStartedAt || a.updatedAt, said: a.lastAssistantMessage || "", asked: a.prompt || "", bot: w.bot ? w.worktreeId : undefined,
+        };
+        if (w.bot && w.botHome && (!homes.has(w.worktreeId) || it.id === (b.bots ?? []).find((x) => `folder:${x.folderWorkspaceId}` === w.worktreeId)?.chatSessionId)) homes.set(w.worktreeId, it);
+        all.push(it);
+      }
+    }
+    works = all;
+    bots = (b.bots ?? []).filter((x) => !x.paused).map((x) => {
+      const home = `folder:${x.folderWorkspaceId}`, h = homes.get(home);
+      return { id: x.id, home, name: short(x.name, 60), face: /^mascot:(\w{1,4})$/.exec(x.avatar ?? "")?.[1] ?? "", color: x.avatarColor || "", session: x.chatSessionId ?? h?.id, state: all.some((w) => w.bot === home && w.state === "waits") ? "waits" : h?.state ?? "done" };
+    });
+    looked = Date.now();
+  })().finally(() => (looking = null));
+  return looking;
+}
+const RANK = { waits: 0, works: 1, done: 2, stopped: 2 };
+const list = () => works.filter((w) => !w.bot && (w.state === "waits" || w.state === "works" || Date.now() - w.at < DAY)).sort((a, b) => RANK[a.state] - RANK[b.state] || b.at - a.at);
+const about = (id) => works.find((w) => w.id === id);
+const ago = (at) => Math.max(0, Math.round((Date.now() - at) / 1000));
+const botOf = (w) => w?.bot && bots.find((b) => b.home === w.bot);
+/** How a conversation is named on the gadget. */
+function head(id) {
+  const w = about(id), b = botOf(w);
+  return { work: id, title: b ? b.name : w?.title ?? "Orca", who: named(w?.who), ...(b ? { bot: b.id } : {}) };
+}
+
+// ------------------------------------------------------------------ what waits for the person
+
+async function pending(on, id) {
+  const ask = (version, cursor) => on.ask("agentSession.currentRequests", { sessionId: id, version, ...(cursor ? { cursor } : {}) });
+  let version = `${hex(c.random(4))}-0000-4000-8000-${hex(c.random(6))}`;
+  for (let i = 0; i < 4; i++) {
+    let r = await ask(version), all = r.json;
+    if (r.restart) { version = r.marker.version; continue; }
+    while (r.nextCursor && !r.restart) (r = await ask(version, r.nextCursor)), (all += r.json);
+    if (!r.restart) return JSON.parse(all || "[]");
+    version = r.marker.version;
+  }
+  throw new Error("the requests keep changing");
+}
+
+/** What a tool wants to do, in the words that matter: its command, its file, or all it was given. */
+function wants(b) {
+  let input = {};
+  try {
+    input = JSON.parse(b.detail ?? "{}") ?? {};
+  } catch {
+    return { does: "tool", body: b.detail ?? "" };
+  }
+  const tool = b.toolName || b.displayName || "";
+  if (typeof input.command === "string") return { does: "run", body: input.command };
+  if (Array.isArray(input.command)) return { does: "run", body: input.command.join(" ") };
+  const file = input.file_path ?? input.path ?? input.notebook_path;
+  if (typeof file === "string" && /edit|write|patch|create/i.test(tool)) return { does: "edit", body: [file, input.new_string ?? input.content ?? ""].filter(Boolean).join("\n\n") };
+  if (typeof input.url === "string") return { does: "open", body: input.url };
+  return { does: "tool", tool: short(b.displayName || tool || b.title, 60), body: Object.entries(input).map(([k, v]) => `${k}: ${typeof v === "string" ? v : JSON.stringify(v)}`).join("\n") || b.description || "" };
+}
+const option = (b, intent) => b.options.find((o) => o.intent === intent);
+
+/** The card of one request, or one that sends the person to Orca when the gadget can't show all of it. */
+function card(id, item) {
+  const b = item.body, base = { id: item.itemId.slice(-64), ...head(id) };
+  const orca = (why) => ({ ...base, type: "elsewhere", text: cut(why, 600).text });
+  let made;
+  if (b.kind === "approval") {
+    if (b.subject || !option(b, "allow_once") || !option(b, "reject_once")) made = orca(b.title);
+    else {
+      const w = wants(b);
+      // What is accepted has to be read whole first.
+      made = size(w.body) > TEXT_MAX ? orca(b.title) : { ...base, type: "approval", ...w, ...(b.description ? { why: short(b.description, 300) } : {}) };
+    }
+  } else if (b.kind === "question") {
+    const all = b.questions?.length ? b.questions : [{ id: b.freeTextQuestionId ?? "", question: b.question, options: b.options, multiSelect: false, freeTextQuestionId: b.freeTextQuestionId }];
+    made = { ...base, type: "question", questions: all.map((q) => ({ text: q.question, choices: q.options.map((o) => short(o.label, 200)), ...(q.multiSelect ? { many: true } : {}), ...(q.freeTextQuestionId ? { free: true } : {}) })) };
+    if (all.some((q) => !q.id || (!q.options.length && !q.freeTextQuestionId) || q.options.length > 8)) made = orca(all[0].question);
+  } else return null;
+  return size(JSON.stringify(made)) > FITS ? orca(b.title ?? b.question) : made;
+}
+
+/** The requests of a conversation as they stand: new ones become cards, and those that are over leave the gadget. */
+async function requests(on, id, tell) {
+  const items = await pending(on, id), out = [];
+  for (const [key, k] of cards) if (k.id === id && !items.some((i) => i.itemId === k.item.itemId && i.revision === k.item.revision)) cards.delete(key), pockon.send({ type: "decided", id: key }, { ttl: 6 * 3600 });
+  for (const item of items) {
+    const made = card(id, item);
+    if (!made) continue;
+    cards.set(made.id, { id, item }), out.push(made);
+  }
+  if (tell) for (const made of out) if (first(`${made.id} ${items.find((i) => i.itemId.endsWith(made.id)).revision}`)) to(id, made);
+  return out;
+}
+/** To the gadget the person speaks from in this conversation, or to all of them. */
+const to = (id, data, ttl = 6 * 3600) => pockon.send(data, { ttl, ...(kept.mine[id] ? { gadget: kept.mine[id].gadget } : {}) });
+
+// ------------------------------------------------------------------ what Orca tells
+
+async function begin(on) {
+  on.follow("agentSession.subscribeStatus", null, (e) => heard(on, e).catch((x) => pockon.log(`status: ${x.message}`)));
+  on.follow("notifications.subscribe", {}, (e) => (e.type === "notification" || e.type === "ready") && noticed(on, e).catch((x) => pockon.log(`notice: ${x.message}`)));
+  await look(on, true);
+}
+
+async function heard(on, e) {
+  for (const s of e.type === "snapshot" ? e.sessions : e.type === "status" ? [e.session] : []) {
+    const was = chats.get(s.sessionId);
+    chats.set(s.sessionId, s);
+    const mine = kept.mine[s.sessionId];
+    // They went on in Orca itself: they are at the computer, and the conversation is there now.
+    if (mine && s.personSentAt > mine.at + 15_000) delete kept.mine[s.sessionId], save();
+    if (s.status === "attention") {
+      if (was?.status !== "attention" || was.updatedAt !== s.updatedAt) await look(on), await requests(on, s.sessionId, !!kept.mine[s.sessionId]);
+    } else if (was?.status === "attention" || [...cards.values()].some((k) => k.id === s.sessionId)) await requests(on, s.sessionId, false);
+    if (s.status === "idle" && kept.mine[s.sessionId] && s.turnOutcome && s.statusStartedAt >= kept.mine[s.sessionId].at - 2000) await finished(on, s.sessionId, s.statusStartedAt, s.turnOutcome);
+    else if (s.status === "working" && kept.mine[s.sessionId]) does(s);
+  }
+  for (const id of e.type === "removed" ? e.sessionIds : []) chats.delete(id);
+}
+
+const pace = new Map();
+/** What it does now, for the gadget that waits for it; not each step, since a battery pays for them. */
+function does(s) {
+  const p = pace.get(s.sessionId) ?? { at: 0 }, tool = s.toolName ? short(named(s.toolName), 60) : "";
+  if (!tool || p.tool === tool || Date.now() - p.at < 2000) return;
+  pace.set(s.sessionId, { at: Date.now(), tool });
+  pockon.send({ type: "progress", work: s.sessionId, text: tool }, { key: `does ${s.sessionId}`, ttl: 60, gadget: kept.mine[s.sessionId].gadget });
+}
+
+/** A turn is over: what it came to, once. */
+async function finished(on, id, at, outcome) {
+  if (!first(`done ${id} ${at}`)) return;
+  pace.delete(id);
+  await pockon.wait(400); // its last words come right after
+  await look(on, true);
+  const w = about(id);
+  to(id, { type: "done", ...head(id), mine: !!kept.mine[id], ok: outcome === "success", took: ago(chats.get(id)?.personSentAt ?? at), ...cut(w?.said) });
+}
+
+/** Orca chose what is worth telling a phone. Here it also has to be worth a sound on the desk. */
+async function noticed(on, e) {
+  if (e.type === "ready") {
+    const from = e.epoch === kept.epoch ? kept.seq : null;
+    if (from === null) return (kept.epoch = e.epoch), (kept.seq = 0), save();
+    const { notifications } = await on.ask("notifications.getMissedSince", { lastSeenSeq: from, epoch: kept.epoch });
+    for (const n of (notifications ?? []).slice(-5)) if (n.type === "notification") await noticed(on, n);
+    return;
+  }
+  if (e.notificationSeq > kept.seq) (kept.seq = e.notificationSeq), save();
+  const id = e.structuredOrigin?.sessionId ?? /^structured-agent-session-([0-9a-f-]{36}):/.exec(e.paneKey ?? "")?.[1] ?? e.paneKey;
+  if (e.source !== "agent-task-complete" || !id) return;
+  await look(on, true);
+  if (e.agentState === "done") {
+    const started = chats.get(id)?.personSentAt ?? 0;
+    if (kept.mine[id]) return; // the status brings it, with all its words
+    // At the computer, or done at once: they saw it there.
+    if (e.desktopAway === false || (started && e.emittedAt - started < LONG)) return;
+    return finished(on, id, chats.get(id)?.statusStartedAt ?? e.emittedAt, chats.get(id)?.turnOutcome ?? "success");
+  }
+  if (e.desktopAway === false && !kept.mine[id]) await pockon.wait(NEAR); // they are there: it calls only if they leave it waiting
+  if (now !== on && now) on = now;
+  await look(on, true);
+  if (about(id)?.state !== "waits") return;
+  if (about(id).chat) return void (await requests(on, id, true));
+  // An agent in a terminal: Orca lets nobody decide for it from here.
+  if (first(`${e.notificationId}`)) to(id, { type: "elsewhere", id: hex(c.sha256(bytes(e.notificationId))).slice(0, 32), ...head(id), text: cut(e.body, 600).text });
+}
+
+// ------------------------------------------------------------------ what the gadget asks
+
+const mutate = (on, method, as, session, fields, patience) =>
+  on.ask(method, { envelope: { sessionId: session, clientOperationId: operation(), expectedRuntimeFence: null, payloadFingerprint: fingerprint(as, session, fields) }, ...fields }, patience).then((r) => {
+    if (r?.ok === false) throw new Error(r.refusal?.code ?? r.code ?? "refused");
+    return r;
+  });
+function speaksFrom(id, gadget) {
+  kept.mine[id] = { gadget: gadget.id, at: Date.now() };
+  const all = Object.entries(kept.mine).sort((a, b) => b[1].at - a[1].at).slice(0, 40);
+  (kept.mine = Object.fromEntries(all)), save();
+}
+const row = (w) => ({ id: w.id, title: w.title, who: named(w.who), state: w.state, for: ago(w.at) });
+function fit(out, key) {
+  while (size(JSON.stringify(out)) > FITS) out[key].pop();
+  return out;
+}
+
+const ops = {
+  async home() {
+    await look(await open());
+    return fit({ works: list().slice(0, 16).map(row), bots: bots.slice(0, 16).map(({ id, name, face, color, state }) => ({ id, name, face, color, state })) }, "works");
+  },
+  async work({ id }) {
+    const on = await open();
+    await look(on);
+    const w = about(id);
+    if (!w) return { gone: true };
+    const waiting = w.chat && w.state === "waits" ? await requests(on, id, false) : [];
+    return { ...row(w), chat: w.chat, ...cut(w.said || w.asked, 1800), ...(waiting.length ? { card: size(JSON.stringify(waiting[0])) < 1900 ? waiting[0] : { type: "elsewhere", id: waiting[0].id, ...head(id), text: "" } } : {}) };
+  },
+  /** What waits for them now, the oldest first. */
+  async waiting() {
+    const on = await open();
+    await look(on, true);
+    const out = [];
+    for (const w of works.filter((w) => w.state === "waits").sort((a, b) => a.at - b.at).slice(0, 8)) {
+      const [k] = w.chat ? await requests(on, w.id, false).catch(() => []) : [];
+      out.push({ id: w.id, title: head(w.id).title, asks: k?.type === "question" ? "question" : k?.type === "approval" ? k.does : "other" });
+    }
+    return { waits: out };
+  },
+  async card({ id }) {
+    const [k] = await requests(await open(), id, false);
+    return k ?? { gone: true };
+  },
+  async say({ id, bot, text: said }, gadget) {
+    const on = await open(), words = String(said ?? "").trim();
+    if (!words) throw new Error("nothing was said");
+    let session = id;
+    if (bot) session = (await on.ask("bots.chat.open", { botId: bot })).sessionId;
+    speaksFrom(session, gadget);
+    await mutate(on, "agentSession.send", "agentSession.send", session, { body: { kind: "message", role: "user", blocks: [{ type: "text", text: words }] }, delivery: "queue-if-active" });
+    return { work: session };
+  },
+  async stop({ id }) {
+    await mutate(await open(), "agentSession.cancel", "agentSession.cancel", id, {});
+    return { ok: true };
+  },
+  async decide({ id, yes }, gadget) {
+    const on = await open(), k = cards.get(id);
+    if (!k || k.item.body.kind !== "approval") return { gone: true };
+    const o = option(k.item.body, yes === true ? "allow_once" : "reject_once");
+    speaksFrom(k.id, gadget);
+    await mutate(on, "agentSession.respondToApproval", "agentSession.respondTo:approval", k.id, { itemId: k.item.itemId, expectedRevision: k.item.revision, optionId: o.id });
+    return over(id);
+  },
+  async answer({ id, answers }, gadget) {
+    const on = await open(), k = cards.get(id), b = k?.item.body;
+    if (b?.kind !== "question") return { gone: true };
+    const all = b.questions?.length ? b.questions : [{ id: b.freeTextQuestionId, options: b.options }];
+    const out = all.map((q, i) => ({ questionId: q.id, optionIds: (answers[i]?.picks ?? []).map((n) => q.options[n].id), ...(answers[i]?.text ? { other: String(answers[i].text) } : {}) }));
+    speaksFrom(k.id, gadget);
+    await mutate(on, "agentSession.respondToQuestion", "agentSession.respondTo:question", k.id, { itemId: k.item.itemId, expectedRevision: k.item.revision, answers: out });
+    return over(id);
+  },
+  async places() {
+    const on = await open(), [{ repos }, s] = await Promise.all([on.ask("repo.list"), on.ask("settings.get").catch(() => ({}))]);
+    await look(on);
+    const usual = (s.settings ?? s).defaultTuiAgent, last = [...works].filter((w) => !w.bot).sort((a, b) => b.at - a.at);
+    places = repos.map((r) => ({ id: r.id, title: short(r.displayName, 60), git: r.kind === "git", who: last.find((w) => w.place === r.displayName)?.who ?? (usual && usual !== "blank" ? usual : last[0]?.who ?? "claude") }));
+    return fit({ places: places.slice(0, 16).map(({ id, title, who }) => ({ id, title, who: named(who) })) }, "places");
+  },
+  async new({ place, text: said }, gadget) {
+    const on = await open(), p = places.find((x) => x.id === place), words = String(said ?? "").trim();
+    if (!p || !words) throw new Error("no such place");
+    // Its branch is named after what was asked, as a person would.
+    const name = words.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32).replace(/-[^-]*$/, (m, at) => (at > 12 ? "" : m)) || "gadget";
+    const target = p.git ? { kind: "create-worktree", create: { repo: `id:${p.id}`, name, nameWasGenerated: true } } : { kind: "existing", worktree: `id:${trees.get(p.id)}` };
+    const from = Date.now(), what = { agent: p.who, target, prompt: { text: words, delivery: "submit" }, presentation: "background" };
+    // A conversation, where what it asks can be answered from here; an agent that has none works in its terminal.
+    const r = await on.ask("agent.launch", { ...what, surface: "chat" }, 60_000).catch((e) => {
+      if (e.is !== "agent_launch_surface_unavailable" && !/surface_unavailable/.test(e.message)) throw e;
+      return on.ask("agent.launch", what, 60_000);
+    });
+    const id = r.outcome?.sessionId;
+    if (id) speaksFrom(id, gadget), (kept.mine[id].at = from), save();
+    await look(on, true);
+    return { work: id ?? "", title: about(id)?.title ?? name };
+  },
+};
+/** Decided here: the person's other gadgets let go of it too. */
+function over(id) {
+  cards.delete(id);
+  pockon.send({ type: "decided", id }, { ttl: 6 * 3600 });
+  return { ok: true };
+}
+
+pockon.plugin({
+  pair,
+  start(state, given) {
+    if (state?.mine) kept = { ...kept, ...state };
+    secret = given;
+    connect();
+  },
+  async ask(data, gadget) {
+    const op = data && Object.prototype.hasOwnProperty.call(ops, data.op) && ops[data.op];
+    if (!op) throw new Error("unknown op");
+    try {
+      return await op(data, gadget);
+    } catch (e) {
+      if (e.message === "away" || e.message === "no line to Orca") return { away: true };
+      throw e;
+    }
+  },
+  async speakers() {
+    await look(await open());
+    return bots.slice(0, 64).map(({ id, name }) => ({ id, name }));
+  },
+});
