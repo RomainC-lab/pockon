@@ -6,12 +6,29 @@
     "Falar com cada agente, por voz",
     "Aprovar, recusar e responder perguntas",
     "Parar uma tarefa no meio",
-    "Ver a última conversa"
+    "Ver a última conversa",
+    "Ver o que espera você e o que ficou pronto hoje",
+    "Ler e falar nos seus canais",
+    "Ligar, desligar e rodar rotinas"
   ],
   "needs": [
     "Pockon 0.3.17 ou mais novo",
     "O endereço do seu Tucano, acessível pela internet"
   ],
   "headline": "Seus agentes do Tucano, no bolso",
-  "pitch": "Fale com o Tuca e a equipe, aprove e responda sem abrir o computador."
+  "pitch": "Fale com o Tuca e a equipe, aprove e responda sem abrir o computador.",
+  "steps": [
+    {
+      "do": "Abra o seu Tucano.",
+      "more": "Plano Pro? Escreva o seu nome e a gente abre no lugar certo."
+    },
+    {
+      "do": "Vá em Configurações, aba Workspace, Pessoas.",
+      "more": "Não é a aba Pessoal."
+    },
+    {
+      "do": "Toque em Conectar um celular",
+      "more": "e copie o link do app."
+    }
+  ]
 }
