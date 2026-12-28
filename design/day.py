@@ -128,12 +128,13 @@ SCREENS = [("31-wifi-no-internet", wifi_home), ("31b-why", wifi_why), ("32-my-da
            ("32c-routine", routine), ("32d-list", LIST), ("32e-note", note), ("32f-answer", found)]
 
 
-def main():
-    here = OUT / "day"
+def sheets(folder, screens):
+    """Every screen on both boards, one file each, and a sheet of them in design/preview/."""
+    here = OUT / folder
     here.mkdir(parents=True, exist_ok=True)
     for board in ("round", "square"):
         tiles = []
-        for name, fn in SCREENS:
+        for name, fn in screens:
             svg, png = here / f"{name}-{board}.svg", here / f"{name}-{board}.png"
             svg.write_text(fn(board == "round").svg())
             subprocess.run(["rsvg-convert", str(svg), "-o", str(png)], check=True)
@@ -144,10 +145,10 @@ def main():
             else:
                 subprocess.run(["magick", str(png), "-filter", "point", "-resize", "200%", str(png)], check=True)
             tiles.append(str(png))
-        sheet = OUT.parent / "preview" / f"day-{board}.png"
+        sheet = OUT.parent / "preview" / f"{folder}-{board}.png"
         subprocess.run(["magick", "montage", *tiles, "-tile", "4x", "-geometry", "+16+16", "-background", "#3A3D44", "-strip", str(sheet)], check=True)
         print(sheet)
 
 
 if __name__ == "__main__":
-    main()
+    sheets("day", SCREENS)
