@@ -52,9 +52,9 @@ async function take(): Promise<Work | null> {
   return mine ?? take();
 }
 
-type End = { state: "done" | "failed"; result?: string; why?: string; tools: Work["tools"]; outside: boolean; model?: string; source?: string | null; nothing?: boolean };
+type End = { state: "done" | "failed"; result?: string; why?: string; tools: Work["tools"]; outside: boolean; model?: string; source?: string | null; nothing?: boolean; told?: boolean };
 async function finish(w: Work, b: Brain, set: End, language: "pt-BR" | "en") {
-  const { outside, model, nothing, ...row } = set;
+  const { outside, model, nothing, told, ...row } = set;
   const [closed] = await db.update(work).set({ ...row, doing: "", ask: null, endedAt: new Date() }).where(and(eq(work.id, w.id), eq(work.state, "working"))).returning({ id: work.id });
   if (!closed) return; // cancelled meanwhile
   worksChanged(w.deviceId);
@@ -67,9 +67,12 @@ async function finish(w: Work, b: Brain, set: End, language: "pt-BR" | "en") {
   const first = text.split(/\n\s*\n/)[0]!.replace(/\s+/g, " ").trim();
   // The conversation knows of it: "and what about the second one?" makes sense.
   if (set.state === "done") await db.insert(brainTurn).values({ userId: w.userId, deviceId: w.deviceId, talk: `work-${w.id}`, from: "assistant", text: `${w.title}: ${text}`.slice(0, 3000), via: "work", tools: set.tools, outside, model });
+  // They have just approved it on the gadget, and it was all there was to do: another card would only repeat it.
+  if (told) return;
   await card(b, w.deviceId, set.state === "done" ? w.title : `${words.failed}: ${w.title}`, first, w.own, set.state === "done" ? { workId: w.id } : {});
 }
 
+const TOLD_MS = 30_000;
 const OFFER_S = 600; // as long as a card may wait
 /** Puts the next step on a card. It holds no work's place while it waits, and says nothing more when nobody takes it. */
 async function offer(b: Brain, from: Work, o: { title: string; request: string }) {
@@ -187,7 +190,7 @@ async function perform(w: Work) {
       if (!again) break;
       text = again;
     }
-    await finish(w, b, text ? { state: "done", result: text.slice(0, 12_000), tools: did, outside: r.outside, model: v.work.model, source: sourceOf(r, text) } : { state: "failed", why: words.empty, tools: did, outside: false }, language);
+    await finish(w, b, text ? { state: "done", result: text.slice(0, 12_000), tools: did, outside: r.outside, model: v.work.model, source: sourceOf(r, text), told: !!r.tapped && Date.now() - r.tapped < TOLD_MS && did.filter((d) => d.ok && d.name !== "list_files").every((d, _, all) => all.length === 1 && d.name === "delete_files" || all.length === 1 && d.name === "run_command" && /^\s*rm\s/.test(d.about)) } : { state: "failed", why: words.empty, tools: did, outside: false }, language);
     if (text) trusting();
     if (text && r.offer) await offer(b, w, r.offer);
   } catch (e) {

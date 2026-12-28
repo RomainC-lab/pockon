@@ -311,7 +311,7 @@ export function ruleOf(s: Pick<Service, "rules">, t: ServiceTool): ServiceRule {
   return chosen.rule;
 }
 
-export type Outer = { name: string; service: Service; tool: ServiceTool; rule: "free" | "ask" };
+export type Outer = { name: string; service: Service; tool: ServiceTool; rule: "free" | "ask"; chosen: boolean }; // `chosen`: the person set the rule
 const plainName = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").replace(/[^A-Za-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "");
 export const slugOf = (title: string) => plainName(title).toLowerCase().replace(/^[^a-z]+/, "").slice(0, 20).replace(/_+$/, "") || "service";
 
@@ -327,7 +327,7 @@ export async function outerOf(userId: string): Promise<{ outer: Outer[]; lost: s
     let name = whole.slice(0, 64);
     for (let i = 2; names.has(name); i++) name = `${whole.slice(0, 60)}_${i}`;
     names.add(name);
-    return [{ name, service: s, tool, rule }];
+    return [{ name, service: s, tool, rule, chosen: !!s.rules[tool.name] }];
   }));
   return { outer, lost: list.filter((s) => s.lost).map((s) => s.title) };
 }

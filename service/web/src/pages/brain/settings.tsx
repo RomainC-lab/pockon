@@ -22,9 +22,10 @@ const HOW: { id: How; name: string }[] = [
 const CAN: { id: keyof Brain["can"]; name: string; text: string }[] = [
   { id: "read", name: "Abrir e ler arquivos", text: "Só os que estão em Arquivos." },
   { id: "write", name: "Criar e mudar arquivos", text: "A versão de antes fica guardada." },
-  { id: "run", name: "Rodar comandos e programas", text: "O gadget mostra o comando antes." },
+  { id: "run", name: "Rodar comandos e programas", text: "Contas, planilhas, relatórios e o que mais precisar." },
   { id: "install", name: "Instalar programas", text: "Só no computador dele." },
-  { id: "net", name: "Abrir sites", text: "O gadget mostra o endereço." },
+  { id: "net", name: "Abrir sites", text: "Para baixar o que o pedido precisa." },
+  { id: "danger", name: "O que é perigoso ou suspeito", text: "Apagar o que já existia, enviar arquivos, ou o que não dá para conferir. Com uma conta de decisão, em IA, ele acerta mais." },
 ];
 const ENDS = { asked: "Você aprovou", free: "Rodou sozinho", refused: "Você negou", blocked: "Bloqueado" };
 
@@ -63,11 +64,10 @@ export function SettingsTab() {
 
       {b.computer && (
       <Group title="O que ele pode fazer">
-        <p className="-mt-3 text-sm text-silver">Ele trabalha num computador separado, que só tem os seus arquivos.</p>
+        <p className="-mt-3 text-sm text-silver">Ele faz o pedido até o fim sozinho, num computador separado, que só tem os seus arquivos.</p>
         {CAN.map(({ id, name, text }) => (
           <Pick key={id} id={`can-${id}`} name={name} text={text} value={b.can[id]} list={HOW} onPick={(v) => set({ can: { ...b.can, [id]: v as How } })} wide />
         ))}
-        <Always name="Apagar, trocar tudo de um arquivo ou enviar para alguém" says="Sempre pergunta" />
         <Always name="Sair da pasta dele, virar administrador, desligar proteções" says="Bloqueado" />
       </Group>
       )}

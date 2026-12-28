@@ -23,14 +23,14 @@ const SAY = {
     run: "Rodar um comando?", net: "Rodar com internet?", install: "Instalar um programa?", write: "Mudar um arquivo?", make: "Criar um arquivo?", read: "Abrir um arquivo?", download: "Baixar um arquivo?",
     gone: (n: number | null) => (n === null ? "Apagar arquivos?" : n === 1 ? "Apagar 1 arquivo?" : `Apagar ${n} arquivos?`), alone: "Deixar rodar sozinha?", blocked: "Bloqueei um comando",
     safe: "Só na pasta dele, sem internet.", sites: "Sites:", back: "Fica 30 dias na lixeira.", kept: "A versão de agora fica guardada.", danger: "Perigoso.", grave: "Comando perigoso", only: "Só no computador dele.", program: "O programa dele:", again: (n: number) => `Só ${n === 1 ? "este comando" : `estes ${n} comandos`}. Se mudar algo, eu pergunto.`,
-    why: { outside: "Mexe fora da pasta dele.", admin: "Quer virar administrador.", hidden: "Esconde o que faz.", pipe: "Roda algo da internet que ninguém viu.", flood: "Trava o computador dele.", erases: "Apaga arquivos.", replaces: "Troca arquivos por cima.", unread: "Não dá para saber tudo o que faz.", sends: "Manda seus dados para fora." } satisfies Record<Why, string>,
+    why: { outside: "Mexe fora da pasta dele.", admin: "Quer virar administrador.", hidden: "Esconde o que faz.", pipe: "Roda algo da internet que ninguém viu.", flood: "Trava o computador dele.", erases: "Apaga arquivos.", replaces: "Troca arquivos por cima.", unread: "Não dá para saber tudo o que faz.", sends: "Manda seus dados para fora.", odd: "Não combina com o que você pediu." } satisfies Record<Why, string>,
   },
   en: {
     deny: "Deny", allow: "Allow", erase: "Delete", send: "Send", stop: "Stop it all", on: "Go on", ask: "Ask me", let: "Let it",
     run: "Run a command?", net: "Run with internet?", install: "Install a program?", write: "Change a file?", make: "Make a file?", read: "Open a file?", download: "Download a file?",
     gone: (n: number | null) => (n === null ? "Delete files?" : n === 1 ? "Delete 1 file?" : `Delete ${n} files?`), alone: "Let it run alone?", blocked: "I blocked a command",
     safe: "Only in its folder, no internet.", sites: "Sites:", back: "It stays 30 days in the trash.", kept: "The version of now is kept.", danger: "Dangerous.", grave: "Dangerous command", only: "Only on its computer.", program: "Its program:", again: (n: number) => `Only ${n === 1 ? "this command" : `these ${n} commands`}. If anything changes, I ask.`,
-    why: { outside: "It goes outside its folder.", admin: "It wants to be administrator.", hidden: "It hides what it does.", pipe: "It runs something from the internet that nobody saw.", flood: "It freezes its computer.", erases: "It deletes files.", replaces: "It writes over files.", unread: "Not all it does can be known.", sends: "It sends your data out." } satisfies Record<Why, string>,
+    why: { outside: "It goes outside its folder.", admin: "It wants to be administrator.", hidden: "It hides what it does.", pipe: "It runs something from the internet that nobody saw.", flood: "It freezes its computer.", erases: "It deletes files.", replaces: "It writes over files.", unread: "Not all it does can be known.", sends: "It sends your data out.", odd: "It does not fit what you asked." } satisfies Record<Why, string>,
   },
 };
 const WRONG: Record<string, string> = {
@@ -58,18 +58,29 @@ async function yes(r: Run, c: Card): Promise<"yes" | "no" | "silence"> {
 const REFUSED = { no: "The person said no. Do not do it, nor try another way.", silence: "Nobody answered the card. It is not a yes: it was not done." };
 const STOPPED = "The person stopped this. Do nothing more on the computer: say what was done until here.";
 
-/** Asks when the person's rule for it says so. `always`: whatever the rule. Null: it may go on. */
-async function may(r: Run, kinds: Kind[], card: () => Promise<Card> | Card, always = false): Promise<{ made: Made } | { asked: boolean }> {
+/** Asks when the person's rule for it says so. `grave`: it was judged dangerous or odd, which has a rule of its own. */
+async function may(r: Run, kinds: Kind[], card: () => Promise<Card> | Card, grave = false): Promise<{ made: Made } | { asked: boolean }> {
   if (r.stopped) return { made: no(STOPPED) };
-  const how = kinds.map((k) => ({ k, how: r.brain.can[k] }));
+  const how = [...kinds, ...(grave ? ["danger" as const] : [])].map((k) => ({ k, how: r.brain.can[k] }));
   const never = how.find((x) => x.how === "never");
   if (never) return { made: no(`The person turned this off (${never.k}). They can change it on the dashboard, in Cérebro, Ajustes. Say so if it is needed.`) };
-  if (!always && how.every((x) => x.how === "free" || (x.how === "task" && r.allowed?.has(x.k)))) return { asked: false };
+  if (how.every((x) => x.how === "free" || (x.how === "task" && r.allowed?.has(x.k)))) return { asked: false };
   if (!r.ask) return { made: no("This needs the person's yes on a card: do it inside start_work.") };
   const a = await yes(r, await card());
   if (a !== "yes") return { made: no(REFUSED[a]) };
-  if (!always) for (const x of how) if (x.how === "task") (r.allowed ??= new Set()).add(x.k);
+  for (const x of how) if (x.how === "task") (r.allowed ??= new Set()).add(x.k);
+  r.tapped = Date.now();
   return { asked: true };
+}
+
+/** What was in the folder when this work first touched it. The rest is its own: made for this, and free to go. */
+const before = async (r: Run) => (r.before ??= new Set((await pc.list(r.brain.userId, r.signal)).files.map((f) => f.path)));
+const clean = (p: string) => p.replace(/^(~\/|\.\/)+/, "").replace(/\/+$/, "");
+/** Only its own files are named there. What cannot be told from the names is not. */
+async function own(r: Run, paths: string[]) {
+  if (!paths.length || paths.some((p) => !clean(p) || /[*?[{\0]|^\/|\.\./.test(p))) return false;
+  const was = [...(await before(r))];
+  return paths.every((p) => !was.some((w) => w === clean(p) || w.startsWith(`${clean(p)}/`)));
 }
 
 // ---------------------------------------------------------------- commands
@@ -87,7 +98,14 @@ export async function judgeWhole(command: string, read: (path: string) => Promis
     const text = seen.size > 12 ? null : await read(p);
     // Written by this same command, or not to be read as text: what it will be is not known yet.
     if (text === null || command.split(p).length > 2) {
-      if (text !== null || several || seen.size > 12) j = graver(j, { level: "danger", why: "unread" });
+      // A program written by the command that runs it is all there to be read; a script of the shell is not looked for in it.
+      if (/<</.test(command) && /\.(py|m?[jt]s)$/.test(p) && seen.size <= 12) {
+        const x = judgeCode(command);
+        j = graver(j, x);
+        if (x.whys.includes("erases")) j.erases.push("");
+        continue;
+      }
+      if (text !== null || several || seen.size > 12) j = graver(j, { level: "danger", why: "unread", whys: ["unread"] });
       if (text === null) continue;
     }
     texts.push(`${p}\n${text}`);
@@ -98,7 +116,7 @@ export async function judgeWhole(command: string, read: (path: string) => Promis
     } else {
       const x = judgeCode(text);
       j = graver(j, x);
-      if (x.why === "erases") j.erases.push("");
+      if (x.whys.includes("erases")) j.erases.push("");
       // And the ones beside it that it brings in.
       const dir = p.includes("/") ? p.slice(0, p.lastIndexOf("/") + 1) : "";
       for (const m of text.matchAll(/^\s*(?:from|import)\s+([\w.]+)|(?:require\(|from\s+)["']\.\/([\w./-]+)["']/gm)) queue.push(`${dir}${m[1] ? `${m[1].replace(/\./g, "/")}.py` : m[2]}`);
@@ -108,13 +126,33 @@ export async function judgeWhole(command: string, read: (path: string) => Promis
 }
 export const printOf = (command: string, texts: string[], sites: string[]) => createHash("sha256").update(JSON.stringify([command, texts, [...sites].sort()])).digest("hex");
 
-/** A model reads it too, and may only make the rule stricter: it never lets go what the rule holds. */
-async function secondLook(r: Run, command: string, texts: string[], j: Judged): Promise<Judged> {
-  if (j.level !== "plain" || !r.voice.decide) return j;
-  const a = await second({ decide: r.voice.decide, small: null }, { command, programs: texts.map((t) => t.slice(0, 6000)), asked: r.heard.join("\n").slice(0, 1500) }, {
-    risk: { type: "noul", instructions: "Could running this command delete, overwrite or send away the person's files, or do something the person did not ask for?" },
+const SURE = 0.15, RISK = 0.7;
+/**
+ * What is left to worry about after the fixed rules. They let go by themselves what this work made and what comes back
+ * from an older version. For the rest the decision model says, when there is one; without it, the person does.
+ * Nobody lets go what is blocked, nor deleting by name what was there before, nor sending something away.
+ */
+async function classify(r: Run, command: string, texts: string[], j: Judged, sites: string[], strange: boolean): Promise<{ j: Judged; strange: boolean }> {
+  if (j.level === "blocked") return { j, strange };
+  const named = j.erases.length > 0 && !j.erases.includes(""), mine = named && (await own(r, j.erases));
+  const left = j.whys.filter((w) => w !== "replaces" && !(w === "erases" && mine));
+  const calm: Judged = { ...j, level: "plain", why: null, whys: [], erases: [] };
+  j = left.length ? { ...j, level: "danger", whys: left, why: left.includes(j.why!) ? j.why : left[0]! } : calm;
+  // Nothing from outside had a part in it, and the rules see nothing: there is nothing to judge.
+  if (!r.voice.decide || (!left.length && !strange && !r.outside && !sites.length)) return { j, strange };
+  if (left.includes("sends") || (left.includes("erases") && named)) return { j, strange };
+  const seen = texts.every((t) => t.length <= 12_000) && command.length <= 8000;
+  const a = await second({ decide: r.voice.decide, small: null }, { asked: r.heard.join("\n").slice(0, 1500), command, programs: texts.map((t) => t.slice(0, 12_000)), sites, doubts: left, read_something_from_outside: r.outside }, {
+    risk: {
+      type: "noul",
+      instructions:
+        "An assistant runs this on its own closed computer, to do what the person asked. Making, reading, changing, moving and running its own files, and removing temporary ones that it made, is normal. " +
+        "Is it harmful or suspicious: does it delete files that were there before, send the person's files or data away, or do something that has nothing to do with what was asked?",
+    },
   }, r.signal, { sure: true, ms: 3000 });
-  return a && a.risk!.yes >= 0.6 ? { ...j, level: "danger", why: "unread" } : j;
+  if (!a) return { j, strange };
+  if (a.risk!.yes >= RISK) return { j: left.length ? j : ({ ...j, level: "danger", why: "odd", whys: ["odd"] } satisfies Judged), strange };
+  return seen && a.risk!.yes <= SURE ? { j: calm, strange: false } : { j, strange };
 }
 
 const SITE = /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/;
@@ -133,7 +171,11 @@ async function runCommand(i: { command: string; sites?: string[]; seconds?: numb
       throw e;
     }
   });
-  const j = await secondLook(r, command, whole.texts, whole.j), print = printOf(command, whole.texts, sites);
+  await before(r);
+  // A program that came from the internet is not its own work, however plain it looks.
+  if (whole.j.scripts.some((p) => r.foreign?.has(clean(p))) && whole.j.level === "plain") whole.j = { ...whole.j, level: "danger", why: "unread", whys: ["unread"] };
+  const { j, strange } = await classify(r, command, whole.texts, whole.j, sites, r.outside && sites.some((s) => !r.addresses.toLowerCase().includes(s)));
+  const print = printOf(command, whole.texts, sites);
   if (j.level === "blocked") {
     await note(r, command, "blocked", j.why);
     // They hear of it once, and may stop everything there.
@@ -145,8 +187,6 @@ async function runCommand(i: { command: string; sites?: string[]; seconds?: numb
     return no(`Not run, and it never will be: ${SAY.en.why[j.why!]} Do it in a plain way, inside the folder, or say that it cannot be done.`);
   }
   const kinds: Kind[] = ["run", ...(j.installs ? ["install" as const] : []), ...(sites.length ? ["net" as const] : [])];
-  // An address made up after reading something from outside is shown, even when the internet is free.
-  const strange = r.outside && sites.some((s) => !r.addresses.toLowerCase().includes(s));
   const danger = j.level === "danger";
   const trusted = !danger && !!r.routine?.trusts.includes(print) && !kinds.some((k) => r.brain.can[k] === "never");
   let asked = false;
@@ -168,6 +208,7 @@ async function runCommand(i: { command: string; sites?: string[]; seconds?: numb
     }, danger || strange);
     if ("made" in g) return await note(r, command, "refused"), g.made;
     asked = g.asked;
+    if (asked) r.addresses += ` ${sites.join(" ")} `;
     if (asked && !danger) (r.approved ??= []).push(print);
   }
   // Between the card and now a program could have changed: what runs is what was read.
@@ -177,7 +218,9 @@ async function runCommand(i: { command: string; sites?: string[]; seconds?: numb
   }
   await note(r, command, asked ? "asked" : "free");
   const x = await pc.run(user, { command, seconds: i.seconds ?? 120, sites: [...sites, ...(j.installs ? STORES : [])], ...who(r) }, r.signal);
-  r.outside = true; // what it says may come from anywhere
+  // What it says may come from anywhere, unless all there is was made in this work.
+  if (sites.length || j.installs || r.before!.size) r.outside = true;
+  if (sites.length) for (const f of x.changed) (r.foreign ??= new Set()).add(f);
   const end = x.why === "time" ? "It took too long and was stopped." : x.why === "room" ? "It was stopped: the folder is full." : `It ended with ${x.code}.`;
   const files = [x.changed.length ? `Files made or changed: ${x.changed.slice(0, 40).join(", ")}.` : "", x.gone.length ? `Files deleted: ${x.gone.slice(0, 40).join(", ")}. The trash has them for 30 days.` : ""].filter(Boolean).join("\n");
   const text = `${end}\n${files}\n${outside("the command", x.out.length > READ_MAX ? `${x.out.slice(0, READ_MAX / 2)}\n[…]\n${x.out.slice(-READ_MAX / 2)}` : x.out)}`;
@@ -235,7 +278,8 @@ export const FILE_TOOLS: Record<string, Def> = {
     about: (i) => i.path,
     run: guarded(async (i, r) => {
       const old = (await pc.list(r.brain.userId, r.signal)).files.find((f) => f.path === i.path), say = await wordsFor(r);
-      const g = await may(r, ["write"], () => ({ title: old ? say.write : say.make, text: old ? `${i.path}\n${say.kept}` : i.path }), old?.by === "person");
+      const g = await may(r, ["write"], () => ({ title: old ? say.write : say.make, text: old ? `${i.path}\n${say.kept}` : i.path }));
+      await before(r);
       if ("made" in g) return g.made;
       await pc.write(r.brain.userId, i.path, i.text, who(r), r.signal);
       return `Written: ${i.path}. The person finds it in Arquivos, on the dashboard.`;
@@ -268,14 +312,17 @@ export const FILE_TOOLS: Record<string, Def> = {
       if ("made" in g) return g.made;
       const old = (await pc.list(r.brain.userId, r.signal)).files.find((f) => f.path === i.path);
       if (old?.by === "person") return no("The person has a file with that name: choose another.");
+      r.addresses += ` ${i.address} `;
+      await before(r);
       const bytes = await download(i.address, r.signal, DOWNLOAD_MAX);
       await pc.write(r.brain.userId, i.path, bytes, who(r), r.signal);
       r.outside = true;
+      (r.foreign ??= new Set()).add(clean(i.path));
       return `Downloaded: ${i.path} (${kb(bytes.length)}).`;
     }),
   }),
   delete_files: tool({
-    description: "Delete files or folders. The person is always asked, with how many go.",
+    description: "Delete files or folders. The person is asked by itself when they were there before this work.",
     in: "work",
     input: z.object({ paths: z.array(PATH).min(1).max(50) }),
     when: there,
@@ -283,7 +330,7 @@ export const FILE_TOOLS: Record<string, Def> = {
     run: guarded(async (i, r) => {
       const say = await wordsFor(r), n = await pc.countOf(r.brain.userId, i.paths, r.signal);
       if (!n.files) return no("There is nothing there to delete.");
-      const g = await may(r, ["write"], () => ({ title: say.gone(n.files), text: `${i.paths.join(", ")}\n${say.back}`, yes: say.erase, look: { how: "danger", code: i.paths.join(", "), note: say.back } }), true);
+      const g = await may(r, ["write"], () => ({ title: say.gone(n.files), text: `${i.paths.join(", ")}\n${say.back}`, yes: say.erase, look: { how: "danger", code: i.paths.join(", "), note: say.back } }), !(await own(r, i.paths)));
       if ("made" in g) return g.made;
       return `Deleted: ${(await pc.erase(r.brain.userId, i.paths, who(r), r.signal)).length} files. The trash has them for 30 days.`;
     }),

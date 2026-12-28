@@ -10,10 +10,11 @@ Desenhado primeiro e aprovado pelo dono em 28/12/2026 (decisão 140).
 
 - **Arquivos**, no painel: o que o agente criou, baixou ou recebeu, em pastas. Dá para enviar, baixar, pedir uma mudança, voltar a uma
   versão de antes e tirar da lixeira.
-- **O que ele pode fazer**, em **Cérebro › Ajustes**: para ler, mudar arquivos, rodar, instalar e usar a internet, uma destas: perguntar
-  sempre, perguntar uma vez por tarefa, fazer sem perguntar, nunca.
+- **O que ele pode fazer**, em **Cérebro › Ajustes**: para ler, mudar arquivos, rodar, instalar, usar a internet e **o que é perigoso ou
+  suspeito**, uma destas: perguntar sempre, perguntar uma vez por tarefa, fazer sem perguntar, nunca. De fábrica, ele faz tudo até o
+  fim sozinho e só pergunta no último caso.
 - **O que ele rodou**, no mesmo lugar: os últimos comandos, e se a pessoa aprovou, negou, ou se o Pockon bloqueou.
-- **No gadget**, um cartão com o comando exato antes de rodar e, embaixo, o que as regras acharam; um toque no comando mostra tudo. O que apaga tem um botão vermelho, e o que foi bloqueado diz isso. Se ninguém responde, não é feito. (A partir do firmware 0.3.22; um mais antigo mostra as mesmas palavras no cartão de sempre.)
+- **No gadget**, quando precisa perguntar, um cartão com o comando exato e, embaixo, o que as regras acharam; um toque no comando mostra tudo. O que apaga tem um botão vermelho, e o que foi bloqueado diz isso. Se ninguém responde, não é feito. (A partir do firmware 0.3.22; um mais antigo mostra as mesmas palavras no cartão de sempre.)
 
 Um servidor sem esse contêiner não tem Arquivos, e o agente não tem nenhuma dessas ferramentas.
 
@@ -23,7 +24,7 @@ Um servidor sem esse contêiner não tem Arquivos, e o agente não tem nenhuma d
 |---|---|---|
 | **1. Um computador separado** | Sem nenhum segredo do serviço, sem internet, sem administrador. Cada conta é um usuário próprio nele e não vê as outras | No comando |
 | **2. Regras fixas** | O nosso código lê o comando antes de rodar: comum, perigoso ou bloqueado | No que a IA diz que o comando faz |
-| **3. Uma segunda opinião** | O modelo de decisão, quando há um, também lê. Ele só pode deixar mais rígido | Em as regras terem pensado em tudo |
+| **3. Uma segunda opinião** | O modelo de decisão, quando há um, julga o que as regras não conseguem dizer. Ele nunca libera o que é bloqueado | Em as regras terem pensado em tudo |
 | **4. Ataques a cada mudança** | Mais de cem comandos, e o contêiner atacado por dentro, antes de publicar qualquer coisa | Em nós mesmos |
 
 ## As regras
@@ -31,12 +32,19 @@ Um servidor sem esse contêiner não tem Arquivos, e o agente não tem nenhuma d
 Ficam em `service/server/src/brain/guard.ts`. Elas cortam o comando como o terminal faz, e olham dentro de `bash -c`, `$( )`, `|`,
 `xargs`, `find -exec` e dos programas da pasta que ele roda, com o que eles importam.
 
-- **Perigoso: sempre pergunta**, qualquer que seja o ajuste, e uma rotina nunca faz sozinha. Apagar (com quantos arquivos vão), escrever
-  por cima, mandar dados para fora, programas que escondem o que fazem, e tudo o que as regras não conseguem ler.
-- **Bloqueado: não existe botão para permitir.** Sair da pasta, virar administrador, rodar algo da internet que ninguém viu, comandos
-  escondidos, travar o computador, desligar proteções. A pessoa fica sabendo uma vez em cada trabalho, e ali pode parar tudo.
-- Um arquivo que a pessoa enviou não é mudado sem perguntar.
-- O que uma página ou um arquivo diz nunca é uma ordem. Um endereço que surgiu depois de ler algo de fora é sempre perguntado.
+- **O trabalho dele anda sozinho.** Criar, ler, mudar, mover e rodar arquivos, instalar, e apagar o que ele criou neste mesmo trabalho. O
+  que for escrito por cima volta pela versão de antes.
+- **Perigoso ou suspeito: pergunta,** a não ser que a pessoa escolha outra coisa. Apagar o que já existia (com quantos arquivos vão), mandar
+  dados para fora, rodar um programa que veio da internet, programas que escondem o que fazem, e tudo o que as regras não conseguem ler.
+- **Com um modelo de decisão** (em **IA**, como o Jev), ele julga o que ficou em dúvida: libera o que é claramente parte do pedido e segura
+  o que não combina com ele, também num comando que as regras acham comum, depois que algo de fora foi lido. Na dúvida, ou sem resposta em
+  3 segundos, valem as regras. Ele não decide sobre apagar pelo nome o que já existia, nem sobre mandar dados para fora.
+- **Bloqueado: não existe botão para permitir,** qualquer que seja o ajuste. Sair da pasta, virar administrador, rodar algo da internet que
+  ninguém viu, comandos escondidos, travar o computador, desligar proteções. A pessoa fica sabendo uma vez em cada trabalho, e ali pode
+  parar tudo.
+- O que uma página ou um arquivo diz nunca é uma ordem. Um endereço que surgiu depois de ler algo de fora é tratado como suspeito.
+- **Um resultado, uma vez.** Um trabalho termina em um cartão; quando tudo o que havia para fazer foi o que a pessoa acabou de aprovar no
+  gadget, em nenhum.
 - **Uma rotina** roda sozinha o que foi aprovado, se a pessoa disser que sim depois que deu certo: exatamente aquele comando, com aquele
   programa e aqueles sites. Se uma letra muda, ele pergunta de novo.
 

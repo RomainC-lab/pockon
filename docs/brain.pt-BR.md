@@ -157,8 +157,8 @@ publica com qualquer nome. Por isso a lista mostra quem publicou cada um, e o se
 
 | Regra | O que acontece | Começa aqui |
 |---|---|---|
-| Sem pedir | ele faz direto | o que o próprio serviço diz que só lê |
-| Pede o seu sim | um cartão mostra exatamente o que vai ser enviado, e nada vai sem um sim | todo o resto, também quando o serviço não diz |
+| Sem pedir | ele faz direto | o que só lê: o serviço diz, ou o modelo de decisão, quando há um |
+| Pede o seu sim | um cartão mostra exatamente o que vai ser enviado, e nada vai sem um sim | todo o resto, também quando ninguém sabe dizer |
 | Não usa | o modelo nem sabe que ela existe | |
 
 - **O sim vale para aquele pedido, como está escrito.** O que foi aprovado é o que vai, e nunca é enviado duas vezes, nem quando o serviço

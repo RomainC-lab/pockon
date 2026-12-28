@@ -167,6 +167,24 @@ describe("using", () => {
     expect(models().at(-1)!.body.messages.at(-1).content).toContain("Added: Comprar pão");
   });
 
+  test("the decision model tells a tool that only reads when its service does not say it", async () => {
+    await add("open");
+    await call("/api/ai/accounts/decide/custom", { method: "PUT", cookie, body: { baseUrl: `${at}/own/systemone`, key: KEY } });
+    await call("/api/ai", { method: "PATCH", cookie, body: { decide: { provider: "custom", model: "judge" } } });
+    const saw: any[] = [], says = (p: number) => (brain.decide = (q, state) => (q.changes && saw.push(state), Object.fromEntries(Object.entries(q).map(([k, v]: any) => [k, v.type === "noul" ? { type: "noul", noul: k === "changes" ? p : 0.5 } : { type: "choice", choice: Object.fromEntries(Object.keys(v.options ?? v.choices ?? {}).map((o, i) => [o, i ? 0 : 1])) }]))));
+    const once = async (tool: string, p: number) => (says(p), step({ use: [{ name: `tarefas__${tool}`, input: tool === "add_task" ? { title: "Pão" } : {} }] }, "Pronto."), await said("Vê isso"));
+    await once("add_task", 0.02);
+    expect(saw[0]).toMatchObject({ service: "Tarefas", tool: "add_task" }), expect(tasks.calls.length).toBe(1), expect(await db.select().from(message)).toEqual([]);
+    await once("add_task", 0.4);
+    await tap((await card()).id, 0), await ended();
+    expect(tasks.calls.length).toBe(1);
+    // What the service itself says that it deletes is not even asked to the model.
+    await once("erase_all", 0);
+    await tap((await card()).id, 0), expect(saw.length).toBe(2);
+    await until(async () => (await db.select().from(work)).every((w) => !["waiting", "working"].includes(w.state)));
+    await call("/api/ai/accounts/decide/custom", { method: "DELETE", cookie });
+  });
+
   test("a request that does not fit on the card says so, and is whole on the dashboard", async () => {
     await add("open");
     const title = "palavra ".repeat(80).trim();

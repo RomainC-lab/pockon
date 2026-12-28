@@ -17,7 +17,7 @@ export type Brain = {
   quietFrom: number;
   quietTo: number;
   computer: boolean; // this server has one for the agent
-  can: Record<"read" | "write" | "run" | "install" | "net", How>;
+  can: Record<"read" | "write" | "run" | "install" | "net" | "danger", How>;
   ran: { id: number; command: string; from: string | null; at: string; end: "asked" | "free" | "refused" | "blocked" }[];
   day: boolean;
   dayHour: number;
