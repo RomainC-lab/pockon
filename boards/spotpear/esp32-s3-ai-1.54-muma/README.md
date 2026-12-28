@@ -106,7 +106,7 @@ Pick a variant with "Touch" in the name.
 
 ## How to flash
 
-The releases have no file for this board yet: build it, as in **For developers** below.
+From firmware 0.3.21 the releases have this board's file, `pockon-spotpear-154-muma-…-full.bin`.
 
 **With esptool.** Connect the board with a data USB cable and write the full image (bootloader, partition table
 and core) at offset 0:
@@ -130,7 +130,9 @@ their assets.
 
 ## What works
 
-Tested on two boards: screen, touch, talking with BOOT and hearing the reply, battery and charging (also off USB),
+With Pockon's own firmware, on one board, on 2026-12-28: screen, touch, brightness, speaker, volume, microphone and Wi-Fi.
+The rest below was tested on two boards with the firmware Pockon came from (Agentes Charm), and
+is still to be seen here: screen, touch, talking with BOOT and hearing the reply, battery and charging (also off USB),
 Wi-Fi setup (portal and cable), pairing, conversation, screenshots, flashing from scratch with the install page and
 updates over Wi-Fi.
 

@@ -44,6 +44,7 @@ jobs:
           done <<'BOARDS'
           waveshare-154 bench/ui pockon_ui.bin
           waveshare-amoled-175c bench/ui pockon_ui.bin
+          spotpear-154-muma bench/ui pockon_ui.bin
           BOARDS
 
       - name: Manifest

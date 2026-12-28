@@ -130,7 +130,7 @@ typedef enum {
   TX_NETWORK_FORGET_SHORT,  // Forget
   TX_NETWORK_CONNECT,  // Connect
   TX_ADD_TITLE,  // ADD
-  TX_ADD_OPENING,  // Opening Pockon's network…
+  TX_ADD_OPENING,  // Opening the network…
   TX_ADD_SCAN,  // Point the phone's camera
   TX_ADD_NETWORK,  // {ssid} · pass {password}
   TX_ADD_PASSWORD,  // password {password}

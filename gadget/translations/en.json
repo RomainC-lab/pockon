@@ -118,7 +118,7 @@
   "network.forget_short": "Forget",
   "network.connect": "Connect",
   "add.title": "ADD",
-  "add.opening": "Opening Pockon's network…",
+  "add.opening": "Opening the network…",
   "add.scan": "Point the phone's camera",
   "add.network": "{ssid} · pass {password}",
   "add.password": "password {password}",
