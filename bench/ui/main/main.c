@@ -208,10 +208,18 @@ static void audio_init(void) {
   esp_codec_dev_cfg_t cfg = {.dev_type = ESP_CODEC_DEV_TYPE_OUT, .codec_if = es8311_codec_new(&es8311),
                              .data_if = i2s};
   speaker = esp_codec_dev_new(&cfg);
-  audio_codec_i2c_cfg_t in_i2c = {.port = I2C_NUM_0, .addr = ES7210_CODEC_DEFAULT_ADDR, .bus_handle = i2c};
-  es7210_codec_cfg_t es7210 = {.ctrl_if = audio_codec_new_i2c_ctrl(&in_i2c), .mic_selected = ES7210_SEL_MIC1 | ES7210_SEL_MIC2,
-                               .mclk_div = MCLK};
-  esp_codec_dev_cfg_t in_cfg = {.dev_type = ESP_CODEC_DEV_TYPE_IN, .codec_if = es7210_codec_new(&es7210), .data_if = i2s};
+  const audio_codec_if_t *ears;
+  if (BOARD_AUDIO.mic_on_speaker) {  // the same chip, seen twice: the driver keeps it on while either one is open
+    es8311_codec_cfg_t in = {.ctrl_if = audio_codec_new_i2c_ctrl(&i2c_cfg), .gpio_if = audio_codec_new_gpio(),
+                             .codec_mode = ESP_CODEC_DEV_WORK_MODE_ADC, .pa_pin = -1, .use_mclk = true, .mclk_div = MCLK};
+    ears = es8311_codec_new(&in);
+  } else {
+    audio_codec_i2c_cfg_t in_i2c = {.port = I2C_NUM_0, .addr = ES7210_CODEC_DEFAULT_ADDR, .bus_handle = i2c};
+    es7210_codec_cfg_t es7210 = {.ctrl_if = audio_codec_new_i2c_ctrl(&in_i2c), .mic_selected = ES7210_SEL_MIC1 | ES7210_SEL_MIC2,
+                                 .mclk_div = MCLK};
+    ears = es7210_codec_new(&es7210);
+  }
+  esp_codec_dev_cfg_t in_cfg = {.dev_type = ESP_CODEC_DEV_TYPE_IN, .codec_if = ears, .data_if = i2s};
   mic = esp_codec_dev_new(&in_cfg);
 }
 

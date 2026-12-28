@@ -18,11 +18,12 @@ extern const char *const BOARD_MODEL;  // boards/*/board.json "id": picks the bo
 // Where the screen's x (right), y (up) and z (out of the glass) are on the motion sensor: 1 x, 2 y, 3 z, negative flips, as boards/*/board.json "axes". All 0: the board has none.
 extern const int8_t BOARD_MOTION[3];
 
-// The speaker's codec (an ES8311 on both boards) and its amplifier; and the microphones' (an ES7210 on both, MIC1 on
-// the left).
+// The speaker's codec (an ES8311 on every board) and its amplifier; and the microphones' (an ES7210, MIC1 on the left),
+// or `mic_on_speaker`: the microphone is on the ES8311 too, on the left.
 typedef struct {
   int mclk, bclk, ws, dout, din, pa;
   float pa_voltage;
+  bool mic_on_speaker;
 } board_audio_t;
 extern const board_audio_t BOARD_AUDIO;
 

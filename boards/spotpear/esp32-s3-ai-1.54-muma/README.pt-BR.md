@@ -106,7 +106,7 @@ Escolha uma versão com "Touch" no nome.
 
 ## Como gravar
 
-As versões publicadas ainda não têm arquivo para esta placa: compile, como em **Para desenvolvedores**, abaixo.
+A partir do firmware 0.3.21 as versões publicadas têm o arquivo desta placa, `pockon-spotpear-154-muma-…-full.bin`.
 
 **Com o esptool.** Ligue a placa com um cabo USB de dados e grave a imagem completa (bootloader, tabela de partições
 e core) no endereço 0:
@@ -130,7 +130,9 @@ Organização da flash (16 MB): dois espaços de 4 MB para o core, para uma atua
 
 ## O que funciona
 
-Testado em duas placas: tela, toque, falar pelo BOOT e ouvir a resposta, bateria e carga (também fora do USB),
+O firmware do próprio Pockon ligou numa placa em 28/12/2026: o driver da tela, o chip de toque, o codec e o Wi-Fi respondem, e
+as telas são comandadas pelo cabo. O resto abaixo foi testado em duas placas com o firmware de onde o Pockon veio (Agentes
+Charm), e ainda precisa ser visto aqui: tela, toque, falar pelo BOOT e ouvir a resposta, bateria e carga (também fora do USB),
 configuração do Wi-Fi (pelo portal e pelo cabo), pareamento, conversa, print da tela, gravação do zero pela página
 de instalação e atualizações pelo Wi-Fi.
 

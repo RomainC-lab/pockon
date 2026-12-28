@@ -118,7 +118,7 @@
   "network.forget_short": "Esquecer",
   "network.connect": "Conectar",
   "add.title": "ADICIONAR",
-  "add.opening": "Abrindo a rede do Pockon…",
+  "add.opening": "Abrindo a rede…",
   "add.scan": "Aponte a câmera do celular",
   "add.network": "{ssid} · senha {password}",
   "add.password": "senha {password}",
