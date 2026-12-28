@@ -6,11 +6,11 @@
 //         h what was heard   t a sentence of the answer   a an Opus packet of its voice
 //         s its voice starts on sentence n: one byte, from 0
 //         f it failed: why   v a note under the answer, such as why it has no voice   e the end (without it the answer was cut off)
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { Context } from "hono";
 import { converse } from "../brain/think";
 import { db } from "../db";
-import { message, work } from "../db/schema";
+import { message, note, work } from "../db/schema";
 import { gadgetOf } from "../gadget";
 import { speakingAs } from "../plugins/speakers";
 import { forGadget } from "../messages";
@@ -182,9 +182,11 @@ export async function talk(c: Context): Promise<Response> {
     const heard = await listening(d, v, packets, signal);
     if ("why" in heard) return failed(heard.why);
     await send("h", forGadget(heard.words).slice(0, 300));
-    const { text, mute } = await tell(d, v, withVoice, converse({ userId: d.ownerId, deviceId: d.id, language: lang, text: heard.words, via: "talk", hands }, v, signal), send, signal);
+    let site = "";
+    const { text, mute } = await tell(d, v, withVoice, converse({ from: (x) => (site = x), userId: d.ownerId, deviceId: d.id, language: lang, text: heard.words, via: "talk", hands }, v, signal), send, signal);
     if (!text) return failed(say(lang, "empty"));
-    if (mute) await send("v", forGadget(mute));
+    const note = [mute, site && `${say(lang, "source")} ${site}`].filter(Boolean).join(" ");
+    if (note) await send("v", forGadget(note));
     await send("e", "");
   });
 }
@@ -225,13 +227,16 @@ export async function said(c: Context): Promise<Response> {
   });
 }
 
+const noteAloud = async (d: { ownerId: string | null; language: string }, id: number) =>
+  d.ownerId ? (await db.select({ userId: note.userId, whole: note.text }).from(note).where(and(eq(note.id, id), eq(note.userId, d.ownerId), isNull(note.goneAt)))).map((n) => ({ ...n, title: say(d.language, "note") })) : [];
+
 /** POST /api/device/read?id=: all of what a card told in short, in the same pieces as an answer; `h` is its title.
- * With ?rec= it is the minutes of a recording. */
+ * With ?rec= it is the minutes of a recording, and with ?note= one of the person's notes. */
 export async function read(c: Context): Promise<Response> {
   const d = await gadgetOf(c);
   if (!d) return unknown(c);
-  const rec = c.req.query("rec");
-  const [m] = rec !== undefined ? await minutesAloud(rec, d.id, d.language) : await db.select({ userId: message.userId, title: message.title, whole: work.result }).from(message).innerJoin(work, eq(work.id, message.workId)).where(and(eq(message.id, c.req.query("id") ?? ""), eq(message.deviceId, d.id)));
+  const rec = c.req.query("rec"), noted = c.req.query("note");
+  const [m] = noted !== undefined ? await noteAloud(d, Number(noted) || 0) : rec !== undefined ? await minutesAloud(rec, d.id, d.language) : await db.select({ userId: message.userId, title: message.title, whole: work.result }).from(message).innerJoin(work, eq(work.id, message.workId)).where(and(eq(message.id, c.req.query("id") ?? ""), eq(message.deviceId, d.id)));
   return answering(d, async (send, signal) => {
     if (!d.ownerId || m?.userId !== d.ownerId || !m.whole) return send("f", forGadget(say(d.language, "gone")));
     const v = await voiceOf(d.ownerId);
