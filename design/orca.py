@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The Orca plugin's screens, on both boards. Run: python3 design/orca.py. Output in design/out/orca/, and the two boards in
 design/preview/. They wait for the owner's yes. The look is Orca's own: black and white, and its bots' mascots on their sky
-(plugins/orca/assets, from github.com/stablyai/orca, MIT)."""
+(plugins/orca/art, from github.com/stablyai/orca, MIT)."""
 import base64
 import functools
 import math
@@ -16,7 +16,7 @@ from draw import Svg
 from layout import REFERENCE, board
 
 ROUND = board("waveshare/esp32-s3-touch-amoled-1.75c")
-ART = pathlib.Path(__file__).resolve().parent.parent / "plugins" / "orca" / "assets"
+ART = pathlib.Path(__file__).resolve().parent.parent / "plugins" / "orca" / "art"
 SKY, WHITE, WAIT, DONE, BAD = "#B3DBF3", "#F0F0F0", "#F5B544", "#4ADE80", "#FF6568"
 G, D, P, R = C["graphite"], C["lead"], C["paper"], C["raised"]
 S, DIM = C["silver"], C["dim"]

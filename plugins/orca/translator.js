@@ -472,7 +472,7 @@ function does(s) {
   const p = pace.get(s.sessionId) ?? { at: 0 }, tool = s.toolName ? short(named(s.toolName), 60) : "";
   if (!tool || p.tool === tool || Date.now() - p.at < 2000) return;
   pace.set(s.sessionId, { at: Date.now(), tool });
-  pockon.send({ type: "progress", work: s.sessionId, text: tool }, { key: `does ${s.sessionId}`, ttl: 60, gadget: kept.mine[s.sessionId].gadget });
+  pockon.send({ type: "progress", ...head(s.sessionId), text: tool }, { key: `does ${s.sessionId}`, ttl: 60, gadget: kept.mine[s.sessionId].gadget });
 }
 
 /** A turn is over: what it came to, once. */
@@ -537,13 +537,14 @@ const ops = {
     await look(await open());
     return fit({ works: list().slice(0, 16).map(row), bots: bots.slice(0, 16).map(({ id, name, face, color, state }) => ({ id, name, face, color, state })) }, "works");
   },
-  async work({ id }) {
+  async work({ id, bot }) {
     const on = await open();
-    await look(on);
+    await look(on, !!bot);
+    if (bot) id = bots.find((b) => b.id === bot)?.session;
     const w = about(id);
     if (!w) return { gone: true };
     const waiting = w.chat && w.state === "waits" ? await requests(on, id, false) : [];
-    return { ...row(w), chat: w.chat, ...cut(w.said || w.asked, 1800), ...(waiting.length ? { card: size(JSON.stringify(waiting[0])) < 1900 ? waiting[0] : { type: "elsewhere", id: waiting[0].id, ...head(id), text: "" } } : {}) };
+    return { ...row(w), ...head(id), chat: w.chat, ...cut(w.said || w.asked, 1800), ...(waiting.length ? { card: size(JSON.stringify(waiting[0])) < 1900 ? waiting[0] : { type: "elsewhere", id: waiting[0].id, ...head(id), text: "" } } : {}) };
   },
   /** What waits for them now, the oldest first. */
   async waiting() {
@@ -557,7 +558,12 @@ const ops = {
     return { waits: out };
   },
   async card({ id }) {
-    const [k] = await requests(await open(), id, false);
+    const on = await open();
+    await look(on, true);
+    const w = about(id);
+    if (w?.state !== "waits") return { gone: true };
+    if (!w.chat) return { type: "elsewhere", id: "terminal", ...head(id), text: cut(w.said, 600).text };
+    const [k] = await requests(on, id, false);
     return k ?? { gone: true };
   },
   async say({ id, bot, text: said }, gadget) {
@@ -569,20 +575,21 @@ const ops = {
     await mutate(on, "agentSession.send", "agentSession.send", session, { body: { kind: "message", role: "user", blocks: [{ type: "text", text: words }] }, delivery: "queue-if-active" });
     return { work: session };
   },
-  async stop({ id }) {
+  async stop({ id, bot }) {
+    if (bot) id = bots.find((b) => b.id === bot)?.session;
     await mutate(await open(), "agentSession.cancel", "agentSession.cancel", id, {});
     return { ok: true };
   },
-  async decide({ id, yes }, gadget) {
-    const on = await open(), k = cards.get(id);
+  async decide({ id, work, yes }, gadget) {
+    const on = await open(), k = await asked(on, id, work);
     if (!k || k.item.body.kind !== "approval") return { gone: true };
     const o = option(k.item.body, yes === true ? "allow_once" : "reject_once");
     speaksFrom(k.id, gadget);
     await mutate(on, "agentSession.respondToApproval", "agentSession.respondTo:approval", k.id, { itemId: k.item.itemId, expectedRevision: k.item.revision, optionId: o.id });
     return over(id);
   },
-  async answer({ id, answers }, gadget) {
-    const on = await open(), k = cards.get(id), b = k?.item.body;
+  async answer({ id, work, answers }, gadget) {
+    const on = await open(), k = await asked(on, id, work), b = k?.item.body;
     if (b?.kind !== "question") return { gone: true };
     const all = b.questions?.length ? b.questions : [{ id: b.freeTextQuestionId, options: b.options }];
     const out = all.map((q, i) => ({ questionId: q.id, optionIds: (answers[i]?.picks ?? []).map((n) => q.options[n].id), ...(answers[i]?.text ? { other: String(answers[i].text) } : {}) }));
@@ -615,6 +622,11 @@ const ops = {
     return { work: id ?? "", title: about(id)?.title ?? name };
   },
 };
+/** The request of a card, also of one shown before the service started again. */
+async function asked(on, id, work) {
+  if (!cards.has(id) && work) await requests(on, work, false).catch(() => {});
+  return cards.get(id);
+}
 /** Decided here: the person's other gadgets let go of it too. */
 function over(id) {
   cards.delete(id);
