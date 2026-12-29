@@ -195,12 +195,15 @@ static void take_messages(cJSON *list) {
     x->minutes = !x->ask && cJSON_IsTrue(cJSON_GetObjectItem(m, "minutes"));
     copy_(x->web, sizeof x->web, m, "web"), x->watch = x->web[0] && cJSON_IsTrue(cJSON_GetObjectItem(m, "watch"));
     x->whole = !x->ask && cJSON_IsTrue(cJSON_GetObjectItem(m, "whole"));
+    const char *look = str(m, "look");
+    // A file may wait for a day in the list: it is no approval, which stays on the screen, with it lit, until the answer.
+    uint8_t file = !strcmp(look, "file") ? PK_LOOK_FILE : !strcmp(look, "failed") ? PK_LOOK_FAILED : !strcmp(look, "sent") ? PK_LOOK_SENT : 0;
     cJSON *o;
     cJSON_ArrayForEach(o, cJSON_GetObjectItem(m, "options")) {
-      if (x->noptions == 2 || !cJSON_IsString(o)) break;
+      if (x->noptions == (file ? PK_OPTION_MAX : 2) || !cJSON_IsString(o)) break;
       snprintf(x->options[x->noptions++], sizeof x->options[0], "%s", o->valuestring);
     }
-    const char *look = str(m, "look");
+    if (file && (file == PK_LOOK_SENT || x->noptions >= 2)) x->look = file, x->ask = false, x->sheet = cJSON_IsTrue(cJSON_GetObjectItem(m, "sheet"));
     if (x->ask) x->look = !strcmp(look, "command") ? PK_LOOK_COMMAND : !strcmp(look, "danger") ? PK_LOOK_DANGER : !strcmp(look, "blocked") ? PK_LOOK_BLOCKED : PK_LOOK_NONE;
     if (x->look) copy_(x->code, sizeof x->code, m, "code"), copy_(x->note, sizeof x->note, m, "note");
     if (x->ask && !x->noptions) continue;  // an approval with nothing to pick
@@ -587,11 +590,12 @@ static uint32_t send_status(void) {
   char *out = reply;
   pk_note_t why = {0};
   int64_t sent = pk_port_now_us();
+  static int quick;  // waited requests answered at once, in a row (see the end)
   waits = wait;
   int code = body ? post("/api/device/status", body, (wait ? wait_s + 15 : 15) * 1000, out, REPLY_LEN, &why) : -1;
   waits = false;
   cJSON_free(body);
-  if (code == PK_HTTP_CUT) return 1;
+  if (code == PK_HTTP_CUT) return quick = 0, 1;  // it was waiting: this service does wait
   if (code == 401) {  // the service no longer knows this gadget: register again
     save_token("");
     set(PK_CLOUD_CONNECTING, NULL);
@@ -692,7 +696,6 @@ static uint32_t send_status(void) {
   // The next request waits at the service. A service that keeps answering at once without waiting (an older
   // one) gets a pause, so the gadget never asks in a tight loop. One quick answer is only news that came right after the
   // request: pausing there would hold the next approval for 5 s.
-  static int quick;
   if (wait) quick = !event_here && !order_here && pk_port_now_us() - sent < 1000000 ? quick + 1 : 0;
   if (told_rollback) pk_port_kv_set("ota_told", failed);  // the service knows: never told again
   if (on_trial) pk_port_ota_confirm(), on_trial = false;  // reached the service: this firmware is good
@@ -1020,7 +1023,8 @@ void pk_cloud_message_done(const char *id, int choice) {
     if (!strcmp(inbox[i].id, id)) {
       if (ndone < DONE_MAX) {
         snprintf(done_[ndone].id, sizeof done_[0].id, "%s", id);
-        done_[ndone++].choice = inbox[i].ask ? choice : -1;
+        done_[ndone++].choice = inbox[i].noptions ? choice : -1;
+        if (inbox[i].noptions && !inbox[i].ask) hurries++;  // a request may be waiting at the service: a choice does not wait for its end
       }
       memmove(inbox + i, inbox + i + 1, (size_t)(inbox_n - i - 1) * sizeof *inbox);
       inbox_n--;
