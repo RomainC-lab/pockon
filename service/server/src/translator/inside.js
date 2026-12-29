@@ -17,7 +17,20 @@
     const r = tool(name, ...a.map(raw));
     return r instanceof ArrayBuffer ? new Uint8Array(r) : r;
   };
-  const text = use("text"), bytes = use("bytes"), base64 = use("base64"), unbase64 = use("unbase64");
+  // A text crosses as C's do, and stops at a zero: what has one inside goes in pieces.
+  const cut = use("text"), whole = use("bytes");
+  const bytes = (s) => {
+    const parts = String(s).split("\0").map((p) => whole(p)), all = new Uint8Array(parts.reduce((n, p) => n + p.length + 1, -1));
+    let at = 0;
+    for (const p of parts) all.set(p, at), (at += p.length + 1);
+    return all;
+  };
+  const text = (b) => {
+    const parts = [];
+    for (let at = 0, end; at <= b.length; at = end + 1) (end = b.indexOf(0, at)) < 0 && (end = b.length), parts.push(cut(b.slice(at, end)));
+    return parts.join("\0");
+  };
+  const base64 = use("base64"), unbase64 = use("unbase64");
   const pockon = {
     /** The plugin's side: { start(kept, secret), ask(data, gadget), speakers(), told(data), pair(code, name) }. */
     plugin: (p) => void (plugin = p),

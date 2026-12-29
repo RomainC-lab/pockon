@@ -128,14 +128,14 @@ test("what it needs to encrypt, against Node's own", async () => {
     pockon.plugin({ ask({ theirs, zipped }) {
       const mine = c.secret(), shared = c.shared(mine, u(theirs)), key = c.hkdf(shared, c.sha256(bytes("sal")), bytes("info"), 32), iv = new Uint8Array(12).fill(3);
       const box = c.seal(key, iv, bytes("olá 🐳"), bytes("head")), bad = box.slice(); bad[0] ^= 1;
-      return { mine: b(c.public(mine)), box: b(box), back: text(c.open(key, iv, box, bytes("head"))), bad: c.open(key, iv, bad, bytes("head")), other: c.open(key, iv, box, bytes("x")), zip: text(c.gunzip(u(zipped))), random: c.random(9).length };
+      return { mine: b(c.public(mine)), box: b(box), back: text(c.open(key, iv, box, bytes("head"))), bad: c.open(key, iv, bad, bytes("head")), other: c.open(key, iv, box, bytes("x")), zip: text(c.gunzip(u(zipped))), random: c.random(9).length, zeros: [b(bytes("\\0a\\0\\0é\\0")), text(bytes("\\0a\\0\\0é\\0")) === "\\0a\\0\\0é\\0", bytes("").length] };
     } })`);
   const r = await callIt("t", "ask", { theirs: theirs.toString("base64"), zipped: gzipSync("x".repeat(5000)).toString("base64url") });
   const { createPublicKey } = await import("node:crypto"), pub = createPublicKey({ key: Buffer.concat([Buffer.from("302a300506032b656e032100", "hex"), Buffer.from(r.mine, "base64")]), type: "spki", format: "der" });
   const key = Buffer.from(hkdfSync("sha256", diffieHellman({ privateKey: them.privateKey, publicKey: pub }), createHash("sha256").update("sal").digest(), "info", 32));
   const c = createCipheriv("aes-256-gcm", key, Buffer.alloc(12, 3)).setAAD(Buffer.from("head"));
   expect(r.box).toBe(Buffer.concat([c.update("olá 🐳"), c.final(), c.getAuthTag()]).toString("base64"));
-  expect(r).toMatchObject({ back: "olá 🐳", bad: null, other: null, zip: "x".repeat(5000), random: 9 });
+  expect(r).toMatchObject({ back: "olá 🐳", bad: null, other: null, zip: "x".repeat(5000), random: 9, zeros: [Buffer.from("\0a\0\0é\0").toString("base64"), true, 0] });
   start(`pockon.plugin({ ask() { try { pockon.crypto.shared(new Uint8Array(3), new Uint8Array(3)) } catch (e) { return e.message } } })`);
   expect(await callIt("t", "ask")).toBe("the bytes are not right for this");
 });

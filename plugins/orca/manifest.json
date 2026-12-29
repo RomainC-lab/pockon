@@ -1,0 +1,22 @@
+{
+  "$schema": "../../schemas/manifest.schema.json",
+  "id": "orca",
+  "version": "0.1.0",
+  "author": "Pockon",
+  "license": "Apache-2.0",
+  "permissions": [
+    "messages:send",
+    "messages:receive",
+    "talk:answer",
+    "voice:play",
+    "notices:show",
+    "background:run"
+  ],
+  "connect": {
+    "server": "https://relay.onorca.dev",
+    "own_server": true,
+    "pair": { "hosts": ["https://relay.onorca.dev", "https://*.onorca.dev"] }
+  },
+  "ram_kb": 2048,
+  "store": { "category": "agents" }
+}

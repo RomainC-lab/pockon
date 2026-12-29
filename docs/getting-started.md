@@ -92,6 +92,16 @@ the dashboard and Tucano are both at home, the computer's address on the network
 
 Your agents show on the gadget. Each gadget may have a connection of its own: make one code for each.
 
+### Orca
+
+Orca stays open on the computer where your agents run.
+
+1. In **Orca**, open **Settings › Mobile**, choose **Orca Relay** and sign in to your Orca account. It is what lets the dashboard reach your computer.
+2. Generate the QR code and tap **Copy pairing code**.
+3. In **Pockon**, under **Plugins › Orca**, on the gear, tap **Connect**, choose the gadget and paste the code.
+
+If the dashboard is in the same home as the computer, Orca's **LAN** option works too, with no account.
+
 ### agentes.chat
 
 Under **Plugins › agentes.chat**, in the gear, press **Conectar** and sign in with your account. There is no code.

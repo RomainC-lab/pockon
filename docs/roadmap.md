@@ -70,11 +70,11 @@ Each one a plugin of its own, under [the plugin model](plugin-model.md). Studied
 | Platform | How Pockon would talk to it | What is missing |
 |---|---|---|
 | Tucano | a [translator](translators.md) in the plugin, over the way in that Tucano's own phone app uses; the person gives the address and a pairing code | the code's field in the dashboard; both boards; a Tucano that is only on the person's computer, which the service does not reach |
-| Orca | a small helper on the computer, paired as its phone app | the helper; its protocol is not a public API |
-| T3 Code | a small helper on the computer, through its local connection | the helper; they take no features from outside |
+| Orca | a [translator](translators.md#a-pairing) in the plugin, paired as its phone app, through Orca Relay or at home: done (decision 143) | the real relay and the boards; its protocol is not a public API, and may change |
+| T3 Code | a translator in the plugin, by the door that T3 Code gives to other devices | the screens and the translator; they take no features from outside |
 | OpenBot (last) | its MCP server with the person's key: list, send, wait, stop | approving, and being told of events |
 
-Orca and T3 Code could share the helper. A platform's logo is used only as its plugin's icon and in a video that shows the integration.
+A platform's logo is used only as its plugin's icon and in a video that shows the integration.
 
 ## Later: people and workspaces (an idea, not started)
 

@@ -90,6 +90,16 @@ servidor. Se o painel e o Tucano estão na sua casa, serve o endereço do comput
 
 Os seus agentes aparecem no gadget. Cada gadget pode ter a própria conexão: gere um código para cada um.
 
+### Orca
+
+O Orca fica aberto no computador onde os seus agentes rodam.
+
+1. No **Orca**, abra **Configurações › Celular**, escolha **Orca Relay** e entre na sua conta do Orca. É o que deixa o painel alcançar o seu computador.
+2. Gere o código QR e aperte **Copiar código de pareamento**.
+3. No **Pockon**, em **Plugins › Orca**, na engrenagem, aperte **Conectar**, escolha o gadget e cole o código.
+
+Se o painel está na mesma casa que o computador, a opção **LAN** do Orca também serve, e não pede conta.
+
 ### agentes.chat
 
 Em **Plugins › agentes.chat**, na engrenagem, aperte **Conectar** e entre com a sua conta. Não há código.
