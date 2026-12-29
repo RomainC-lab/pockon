@@ -1,0 +1,35 @@
+{
+  "$schema": "../../../schemas/store.schema.json",
+  "tagline": "Your agents and bots, by voice",
+  "about": "Your Orca in your pocket. See what each agent is doing, allow or deny what it wants to run, answer what it asks and talk to your bots, each with its own mascot.",
+  "does": [
+    "See who works, who is done and who waits for you",
+    "Allow or deny a command, after reading all of it",
+    "Answer questions by touch or by voice",
+    "Speak to an agent, or stop it",
+    "Start a new task by voice",
+    "Talk to your bots and hear them answer",
+    "Be told when something ends while you are away"
+  ],
+  "needs": [
+    "Pockon 0.3.17 or newer",
+    "Orca 1.4.326 or newer, open on your computer",
+    "An Orca account, to reach it from anywhere"
+  ],
+  "headline": "Your Orca, in your pocket",
+  "pitch": "Allow, answer and talk to your agents and bots without sitting at the computer.",
+  "steps": [
+    {
+      "do": "In Orca, open Settings, Mobile.",
+      "more": "On the computer where your agents run."
+    },
+    {
+      "do": "Choose Orca Relay and sign in.",
+      "more": "It is what lets the gadget reach your computer from anywhere."
+    },
+    {
+      "do": "Generate the QR code",
+      "more": "and tap Copy pairing code. Paste it here."
+    }
+  ]
+}

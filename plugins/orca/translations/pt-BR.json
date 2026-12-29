@@ -77,5 +77,6 @@
   "notice_done": "%s: pronto",
   "notice_failed": "%s: parou",
   "notice_waits": "%s espera você",
-  "new_answers": "%d respostas"
+  "new_answers": "%d respostas",
+  "connect_help": "No Orca: Configurações, Celular. Escolha Orca Relay e entre na sua conta, gere o código QR, aperte Copiar código de pareamento e cole aqui."
 }

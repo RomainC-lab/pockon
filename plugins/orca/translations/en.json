@@ -77,5 +77,6 @@
   "notice_done": "%s: done",
   "notice_failed": "%s: stopped",
   "notice_waits": "%s waits for you",
-  "new_answers": "%d answers"
+  "new_answers": "%d answers",
+  "connect_help": "In Orca: Settings, Mobile. Choose Orca Relay and sign in, generate the QR code, tap Copy pairing code and paste it here."
 }

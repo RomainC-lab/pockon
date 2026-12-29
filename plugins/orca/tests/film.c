@@ -141,7 +141,7 @@ static void answer(const char *json, bool ok) {
 #define HOME "{\"works\":[{\"id\":\"" W1 "\",\"title\":\"login-google\",\"who\":\"Claude\",\"state\":\"waits\",\"for\":60}," \
   "{\"id\":\"" W2 "\",\"title\":\"corrigir-testes\",\"who\":\"Claude\",\"state\":\"works\",\"for\":240}," \
   "{\"id\":\"" W3 "\",\"title\":\"tela-de-preços\",\"who\":\"Codex\",\"state\":\"done\",\"for\":4000}," \
-  "{\"id\":\"4\",\"title\":\"um-nome-de-tarefa-bem-comprido-que-nao-cabe\",\"who\":\"OpenCode\",\"state\":\"stopped\",\"for\":9000}]," \
+  "{\"id\":\"4\",\"title\":\"migrar-o-banco-de-dados-para-a-versao-nova\",\"who\":\"OpenCode\",\"state\":\"stopped\",\"for\":9000}]," \
   "\"bots\":[{\"id\":\"b1\",\"name\":\"Orquinha\",\"face\":\"A1\",\"color\":\"\",\"state\":\"done\"},{\"id\":\"b2\",\"name\":\"Boto\",\"face\":\"H1\",\"color\":\"#f6e3a1\",\"state\":\"done\"}," \
   "{\"id\":\"b3\",\"name\":\"Tina\",\"face\":\"I1\",\"color\":\"\",\"state\":\"waits\"},{\"id\":\"b4\",\"name\":\"Álvaro da foto própria\",\"face\":\"\",\"color\":\"\",\"state\":\"done\"}]}"
 #define EMPTY "{\"works\":[],\"bots\":[]}"
