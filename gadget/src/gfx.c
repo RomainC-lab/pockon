@@ -194,6 +194,7 @@ uint32_t pk_utf8_next(const char **s) {
 static uint32_t to_upper(uint32_t cp) {
   if (cp >= 'a' && cp <= 'z') return cp - 32;
   if (cp >= 0xE0 && cp <= 0xFE && cp != 0xF7) return cp - 32;  // à..þ, without ÷
+  if (cp == 0x153) return 0x152;  // œ
   return cp;
 }
 

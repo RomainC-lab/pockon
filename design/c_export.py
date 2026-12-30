@@ -4,7 +4,9 @@
 The firmware draws from the same sources as the previews: the palette from tokens.py, the icons from icons.py, the
 Pockon Pixel font from pixfont.py, and Inter rasterized at the sizes and weights the screens use, by the same renderer
 (rsvg-convert) that draws the previews. Inter is drawn once per screen density among the boards (boards/*/*/board.json):
-a new board with another density gets its own set of fonts by running this again. Run: python3 design/c_export.py (needs rsvg-convert and ImageMagick)."""
+a new board with another density gets its own set of fonts by running this again. Run: python3 design/c_export.py
+(needs rsvg-convert, ImageMagick and the static TTF files of Inter 4.1: its OTF or variable ones draw every letter a
+little differently)."""
 import json, pathlib, subprocess, tempfile
 
 import icons, pixfont
@@ -21,7 +23,7 @@ STYLES = [(12, 500), (14, 500), (14, 600), (15, 500), (15, 600), (15, 650), (16,
           (19, 650), (22, 650)]
 # Only the round layouts use these: a density with no round board points them at a near style, for no extra flash.
 ROUND_STYLES = {(13, 600): (14, 600), (16, 500): (16, 600), (17, 500): (17, 600), (38, 700): (22, 650)}
-CHARS = [chr(c) for c in range(32, 127)] + list("ÁÀÂÃÉÊÍÓÔÕÚÇáàâãéêíóôõúçü…·×°–")
+CHARS = [chr(c) for c in range(32, 127)] + list("ÁÀÂÃÉÊÍÓÔÕÚÇáàâãéêíóôõúçü…·×°–ÈËÎÏÙÛŒèëîïùûœ")
 PALETTE = list(COLOR)  # index order of the palette in C
 LETTER = {"#": None, "d": "dim", "s": "silver", "y": "yellow", "o": "orange", "r": "red", "k": "lead", "g": "graphite"}
 

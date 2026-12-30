@@ -2670,7 +2670,7 @@ static void scr_lists(pk_fb_t *fb, const pk_ui_status_t *st) {
 // no letter at all is left out.
 static void in_pixels(char *out, size_t n, const char *s) {
   // The second byte of the capitals it has (pixfont.py: A, E, I, O, U with their accents, and the cedilla).
-  static const char HAVE[] = "\x81\x80\x82\x83\x89\x8a\x8d\x93\x94\x95\x9a\x87", BARE[] = "AAAAAAACEEEEIIIIDNOOOOOXOUUUUY";
+  static const char HAVE[] = "\x81\x80\x82\x83\x88\x89\x8a\x8b\x8d\x8e\x8f\x93\x94\x95\x99\x9a\x9b\x87", BARE[] = "AAAAAAACEEEEIIIIDNOOOOOXOUUUUY";
   size_t at = 0;
   for (; *s && at + 3 < n; s++) {
     unsigned char c = (unsigned char)*s, d = (unsigned char)s[1];
@@ -2681,6 +2681,8 @@ static void in_pixels(char *out, size_t n, const char *s) {
       if (strchr(HAVE, (char)d)) out[at++] = (char)c, out[at++] = (char)d;
       else if (d - 0x80 < (int)sizeof BARE - 1) out[at++] = BARE[d - 0x80];
       s++;
+    } else if (c == 0xC5 && (d == 0x92 || d == 0x93)) {  // œ, one letter, by its capital
+      out[at++] = (char)c, out[at++] = (char)0x92, s++;
     }
   }
   out[at] = 0;

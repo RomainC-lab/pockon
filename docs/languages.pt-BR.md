@@ -4,7 +4,8 @@
 
 O Pockon começa com dois idiomas: inglês (`en`) e português do Brasil (`pt-BR`). O core decide qual o gadget mostra,
 e todos os outros seguem: as telas do próprio core, todos os plugins e todos os clients. Código, comentários e
-registros são sempre em inglês, seja qual for o idioma que o gadget mostra.
+registros são sempre em inglês, seja qual for o idioma que o gadget mostra. O gadget também fala francês (`fr`), que
+vem da comunidade; o serviço e o painel ainda não, então o que eles mandam para um gadget em francês vai em inglês.
 
 ## Painel
 
@@ -63,7 +64,7 @@ translations/pt-BR.json
 
 ## Os textos do core
 
-`gadget/translations/en.json` e `pt-BR.json`. O `python3 tools/translations.py` gera deles o `text_ids.h` (um id por
+`gadget/translations/en.json`, `pt-BR.json` e `fr.json`. O `python3 tools/translations.py` gera deles o `text_ids.h` (um id por
 chave) e o `text_table.c`: tabelas constantes que ficam na flash, então um idioma não gasta RAM e trocar é um byte. O
 código pede o texto pelo id:
 
@@ -72,7 +73,7 @@ pk_text(fb, pk_t(TX_APP_TIMER), …);
 pk_say(buf, sizeof buf, TX_DATE, weekday, month, PK_NUM(day));  // a quantidade de valores é conferida ao compilar
 ```
 
-- A ordem também muda, não só as palavras: "Sat, December 20" e "Sáb, 20 de dezembro" são a mesma chave, `date`.
+- A ordem também muda, não só as palavras: "Sat, December 20", "Sáb, 20 de dezembro" e "Samedi 20 décembre" são a mesma chave, `date`.
 - O que é guardado para mostrar depois (por que uma rede falhou, por que uma atualização não entrou) é guardado como o id
   e os valores (`pk_note_t`), nunca como frase: aparece sempre no idioma de quem lê agora.
 - As chaves `page.` são da página de configuração (o `design/web.py` coloca nela) e as `sim.`, do simulador. O firmware

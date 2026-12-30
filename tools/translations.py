@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "design"))
 
 # In the order of the picker, which is also the number a gadget saves: a new language goes at the end.
-LANGUAGES = ["pt-BR", "en"]
+LANGUAGES = ["pt-BR", "en", "fr"]
 SOURCE = "en"  # the one the others are compared with
 # These have every text. The others are the community's: a text one of them does not have yet is shown in English, so a
 # new text never waits for its translation.
