@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { App, makeDashboard } from "../src/app";
-import { setLanguage, tr } from "../src/lib/i18n";
+import { date, initialLanguage, language, languages, percent, setLanguage, tr } from "../src/lib/i18n";
+import { size } from "../src/pages/files";
 import { ANSWERS, server } from "./setup";
 import en from "../src/translations/en.json";
 import pt from "../src/translations/pt-BR.json";
@@ -63,6 +64,60 @@ test("changing language on My account preserves the path and the active form", a
     fireEvent.click(screen.getByRole("button", { name: "Português" }));
     await waitFor(() => expect(document.documentElement.lang).toBe("pt-BR"));
     expect(screen.getByLabelText("Nome")).toBe(name);
+  } finally {
+    cleanup();
+    dashboard.router.dispose();
+    dashboard.client.clear();
+    setLanguage("pt-BR");
+    history.replaceState(null, "", "/");
+  }
+});
+
+test("French has its own dates, plurals, units and quotes", () => {
+  const flat = (s: string) => s.replace(/\s/g, " ");
+  const all = () => [percent(0.426), size(3 * 1024 ** 2), tr("files.delete_confirm", { name: "a.txt" }), tr("ai.use", { value: "x" })].map(flat);
+  try {
+    setLanguage("fr");
+    expect(all()).toEqual(["43 %", "3 Mo", "Supprimer a.txt ?", "Utiliser « x »"]);
+    expect(date(new Date(2026, 11, 31), { day: "numeric", month: "long" })).toBe("31 décembre");
+    expect([0, 1, 2].map(n => tr("brain.score.answers", { n }))).toEqual(["0 réponse", "1 réponse", "2 réponses"]);
+    setLanguage("en");
+    expect(all()).toEqual(["43%", "3 MB", "Delete a.txt?", "Use “x”"]);
+    setLanguage("pt-BR");
+    expect(all()).toEqual(["43%", "3 MB", "Apagar a.txt?", "Usar “x”"]);
+  } finally {
+    setLanguage("pt-BR");
+  }
+});
+
+test("without a choice, the browser's language is used when the dashboard has it", () => {
+  const own = Object.getOwnPropertyDescriptor(navigator, "language");
+  localStorage.removeItem("pockon:language");
+  try {
+    for (const [browser, expected] of [["fr", "fr"], ["fr-CA", "fr"], ["pt-PT", "pt-BR"], ["en-GB", "en"], ["de-DE", "en"]] as const) {
+      Object.defineProperty(navigator, "language", { value: browser, configurable: true });
+      expect({ browser, language: initialLanguage() }).toEqual({ browser, language: expected });
+    }
+  } finally {
+    if (own) Object.defineProperty(navigator, "language", own);
+    else delete (navigator as { language?: string }).language;
+    localStorage.setItem("pockon:language", "pt-BR");
+  }
+});
+
+test("French is offered on My account, and is saved to it", async () => {
+  const asked: string[] = [];
+  server.answer = path => { asked.push(path); return ANSWERS[path] ?? {}; };
+  history.replaceState(null, "", "/conta");
+  const dashboard = makeDashboard();
+  render(<App {...dashboard} />);
+  try {
+    fireEvent.click(await screen.findByRole("button", { name: languages.fr.name }));
+    await screen.findByRole("heading", { name: "MON COMPTE" });
+    expect(language()).toBe("fr");
+    expect(document.documentElement.lang).toBe("fr-FR");
+    expect(localStorage.getItem("pockon:language")).toBe("fr");
+    await waitFor(() => expect(asked).toContain("/api/auth/update-user"));
   } finally {
     cleanup();
     dashboard.router.dispose();

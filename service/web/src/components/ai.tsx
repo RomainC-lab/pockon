@@ -489,7 +489,7 @@ function ModelPicker({ list: from, chosen, onDone }: { list: ReturnType<typeof q
               ))}
               {typed && !list.some((m) => m.id === typed) && (
                 <CommandItem value={typed} onSelect={() => pick(typed)} className="py-2">
-                  {tr("ai.use")}{typed}”
+                  {tr("ai.use", { value: typed })}
                 </CommandItem>
               )}
             </CommandGroup>

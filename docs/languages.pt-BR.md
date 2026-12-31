@@ -4,15 +4,15 @@
 
 O Pockon começa com dois idiomas: inglês (`en`) e português do Brasil (`pt-BR`). O core decide qual o gadget mostra,
 e todos os outros seguem: as telas do próprio core, todos os plugins e todos os clients. Código, comentários e
-registros são sempre em inglês, seja qual for o idioma que o gadget mostra. O gadget também fala francês (`fr`), que
-vem da comunidade; o serviço e o painel ainda não, então os textos fixos do serviço chegam em inglês a um gadget em
-francês. O que o assistente responde ali é em francês, e a ata de uma gravação também.
+registros são sempre em inglês, seja qual for o idioma que o gadget mostra. O gadget e o painel também falam francês
+(`fr`), que vem da comunidade; o serviço ainda não, então os textos fixos dele chegam em inglês a um gadget ou a um
+painel em francês. O que o assistente responde no gadget é em francês, e a ata de uma gravação também.
 
 ## Painel
 
-Escolha **Português** ou **English** na entrada, no menu da conta ou em **Minha conta**. Antes de entrar, vale `pockon:language` no armazenamento local, depois o idioma do navegador (português para `pt`, inglês dos Estados Unidos nos demais casos). Uma escolha explícita na entrada atualiza a conta. Caso contrário, vale a preferência da conta após entrar. A troca mantém a página, os campos preenchidos e o idioma do gadget.
+Escolha **Português**, **English** ou **Français** na entrada, no menu da conta ou em **Minha conta**. Antes de entrar, vale `pockon:language` no armazenamento local, depois o idioma do navegador (português para `pt`, francês para `fr`, inglês dos Estados Unidos nos demais casos). Uma escolha explícita na entrada atualiza a conta. Caso contrário, vale a preferência da conta após entrar. A troca mantém a página, os campos preenchidos e o idioma do gadget.
 
-Acrescente as mesmas chaves aos dois arquivos JSON de `service/web/src/translations/`. Use `tr` para texto, `rich` para elementos no meio da frase e `_one` com `n` numérico para o singular. Rode `bun test` em `service/web` para conferir os dois catálogos e seus marcadores.
+Acrescente as mesmas chaves a `en.json` e `pt-BR.json`, em `service/web/src/translations/`; o que falta em outro idioma aparece em inglês. Unidades, aspas e perguntas inteiras também são textos (`text.mb`, `text.quoted`, `files.delete_confirm`), porque cada idioma escreve e espaça do seu jeito. Use `tr` para texto, `rich` para elementos no meio da frase e `_one` com `n` numérico para o singular. Rode `bun test` em `service/web` para conferir os catálogos e seus marcadores.
 
 ## Pedidos ao serviço
 
