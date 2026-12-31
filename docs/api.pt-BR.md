@@ -58,7 +58,7 @@ nenhum gadget tem o firmware 0.3.26. Uma resposta não é uma aprovação:
 
 O texto aparece como foi enviado, no idioma do gadget (`GET /gadgets` informa). Caracteres que as fontes do gadget
 não têm são trazidos para elas: aspas e travessões tipográficos viram os simples, outros acentos saem (`ñ` → `n`),
-emojis são removidos.
+emojis são removidos. As letras do francês ficam num gadget em francês e viram simples nos outros (`è` → `e`, `œ` → `oe`).
 
 Erros vêm com uma frase dizendo o que corrigir: `401` sem chave válida, `400` com o campo errado, `404` para um
 gadget que não está na conta, `403` para uma chave que não pode fazer isso, `429` acima dos limites, `409` quando a conta não tem gadget.

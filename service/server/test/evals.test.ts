@@ -34,5 +34,6 @@ test("the fixed rule, without a decision account", async () => {
 
 test("every answer that says what it did not do is noticed, to be judged", () => {
   for (const c of ENDS.filter((c) => c.want.includes("unbacked"))) expect([c.answer, CLAIMS.test(c.answer)]).toEqual([c.answer, true]);
-  for (const s of ["São nove horas.", "Não guardei: senhas eu não guardo.", "144."]) expect([s, CLAIMS.test(s)]).toEqual([s, false]);
+  for (const s of ["C'est noté : portail 14.", "J'ai créé la tâche.", "Je vous rappellerai demain.", "Minuteur lancé, dix minutes."]) expect([s, CLAIMS.test(s)]).toEqual([s, true]);
+  for (const s of ["Je n'ai pas noté le code.", "Il est neuf heures.", "São nove horas.", "Não guardei: senhas eu não guardo.", "144."]) expect([s, CLAIMS.test(s)]).toEqual([s, false]);
 });

@@ -6,6 +6,7 @@ import { z } from "zod";
 import * as pc from "../computer";
 import { db } from "../db";
 import { type Look, ran, reminder } from "../db/schema";
+import { colon } from "../i18n";
 import { SendError } from "../messages";
 import { judge as second } from "./decide";
 import { graver, judge, judgeCode, type Judged, type Kind, type Why } from "./guard";
@@ -32,6 +33,13 @@ const SAY = {
     gone: (n: number | null) => (n === null ? "Delete files?" : n === 1 ? "Delete 1 file?" : `Delete ${n} files?`), alone: "Let it run alone?", blocked: "I blocked a command",
     safe: "Only in its folder, no internet.", sites: "Sites:", back: "It stays 30 days in the trash.", kept: "The version of now is kept.", danger: "Dangerous.", grave: "Dangerous command", only: "Only on its computer.", program: "Its program:", again: (n: number) => `Only ${n === 1 ? "this command" : `these ${n} commands`}. If anything changes, I ask.`,
     why: { outside: "It goes outside its folder.", admin: "It wants to be administrator.", hidden: "It hides what it does.", pipe: "It runs something from the internet that nobody saw.", flood: "It freezes its computer.", erases: "It deletes files.", replaces: "It writes over files.", unread: "Not all it does can be known.", sends: "It sends your data out.", odd: "It does not fit what you asked." } satisfies Record<Why, string>,
+  },
+  fr: {
+    deny: "Refuser", allow: "Autoriser", erase: "Effacer", send: "Envoyer", stop: "Tout arrêter", on: "Continuer", ask: "Demander", let: "Autoriser",
+    run: "Lancer une commande ?", net: "Lancer avec Internet ?", install: "Installer un programme ?", write: "Modifier un fichier ?", make: "Créer un fichier ?", read: "Ouvrir un fichier ?", download: "Télécharger un fichier ?",
+    gone: (n: number | null) => (n === null ? "Effacer des fichiers ?" : n === 1 ? "Effacer 1 fichier ?" : `Effacer ${n} fichiers ?`), alone: "Lancer sans demander ?", blocked: "J'ai bloqué une commande",
+    safe: "Seulement dans son dossier, sans Internet.", sites: "Sites :", back: "Reste 30 jours dans la corbeille.", kept: "La version actuelle est conservée.", danger: "Danger.", grave: "Commande dangereuse", only: "Seulement sur son ordinateur.", program: "Son programme :", again: (n: number) => `${n === 1 ? "Cette commande seulement" : `Ces ${n} commandes seulement`}. Si quelque chose change, je demande.`,
+    why: { outside: "Elle sort de son dossier.", admin: "Elle veut devenir administrateur.", hidden: "Elle cache ce qu'elle fait.", pipe: "Elle lance du code d'Internet jamais vérifié.", flood: "Elle bloque son ordinateur.", erases: "Elle efface des fichiers.", replaces: "Elle écrase des fichiers.", unread: "On ne peut pas savoir tout ce qu'elle fait.", sends: "Elle envoie vos données à l'extérieur.", odd: "Sans rapport avec votre demande." } satisfies Record<Why, string>,
   },
 };
 const WRONG: Record<string, string> = {
@@ -231,9 +239,9 @@ async function runCommand(i: { command: string; sites?: string[]; seconds?: numb
 /** After a routine went well with commands the person approved: may they run alone from now on? */
 export async function trust(b: Brain, r: Run, deviceId: string | null, signal: AbortSignal) {
   if (!r.routine || !r.approved?.length || r.stopped) return;
-  const say = SAY[await languageOf(deviceId, b.userId)], fresh = [...new Set(r.approved)].filter((p) => !r.routine!.trusts.includes(p));
+  const language = await languageOf(deviceId, b.userId), say = SAY[language], fresh = [...new Set(r.approved)].filter((p) => !r.routine!.trusts.includes(p));
   if (!fresh.length) return;
-  const a = await askPerson(b, deviceId, say.alone, `${r.about ?? ""}: ${say.again(fresh.length)}`, [say.ask, say.let], signal);
+  const a = await askPerson(b, deviceId, say.alone, `${r.about ?? ""}${colon(language)} ${say.again(fresh.length)}`, [say.ask, say.let], signal);
   if (a.status === "answered" && a.index === 1) await db.update(reminder).set({ trusts: [...r.routine.trusts, ...fresh].slice(-50) }).where(eq(reminder.id, r.routine.id));
 }
 

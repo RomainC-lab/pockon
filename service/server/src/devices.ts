@@ -15,7 +15,7 @@ import { cancelWork } from "./brain/run";
 import { db } from "./db";
 import { device, user } from "./db/schema";
 import { gadgetOf, sha256 } from "./gadget";
-import { forgetGadgetInKeys, fromGadget, GADGET_MAX, onMessagesChange, openFor } from "./messages";
+import { drawnIn, forgetGadgetInKeys, fromGadget, GADGET_MAX, onMessagesChange, openFor } from "./messages";
 import { forgetGadgetInAgents } from "./oauth";
 import { answering, forgetGadgetInPlugins, nextJob, onPluginsChange } from "./plugins";
 import { nextEvent, onPlatformEvent } from "./plugins/platform";
@@ -273,12 +273,12 @@ gadgetApi.post("/status", async (c) => {
     ...(code ? { code, codeExpiresIn } : {}),
     ...(fresh.ownerId && findOpen(fresh) ? { find: { id: fresh.findId, by: fresh.findBy } } : {}),
     ...offer(fresh, s.version, asked(fresh)),
-    ...(able ? { messages: messages.slice(0, GADGET_MAX), voice: able.talk, hears: able.hear } : {}),
+    ...(able ? { messages: drawnIn(language, messages.slice(0, GADGET_MAX)), voice: able.talk, hears: able.hear } : {}),
     ...(job ? { plugin: job } : {}),
     ...(event ? { event } : {}),
     ...(order ? { order } : {}),
-    ...(works ? { works } : {}),
-    ...(rec ? { rec } : {}),
+    ...(works ? { works: drawnIn(language, works) } : {}),
+    ...(rec ? { rec: drawnIn(language, rec) } : {}),
     ...(day !== undefined ? { day } : {}),
     statusEvery: STATUS_EVERY_S,
   });

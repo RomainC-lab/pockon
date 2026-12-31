@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { migrateDb } from "../src/db";
-import { forGadget } from "../src/messages";
+import { drawnIn, forGadget } from "../src/messages";
 import { call, ownerCookie } from "./helpers";
 
 let cookie = "";
@@ -120,4 +120,22 @@ describe("notices and approvals", () => {
 
 test("text is brought to what the gadget's fonts draw", () => {
   expect(forGadget("“Olá” — pedido do Muñoz 🚀 ok")).toBe('"Olá" – pedido do Munoz ok');
+});
+
+test("a gadget gets the letters of French only when its firmware speaks it, and never a \"?\"", async () => {
+  const text = "Où est Noël ? Très cher cœur, une île, ex æquo. ŒUVRE", plain = "Ou est Noel ? Tres cher coeur, une ile, ex aequo. OEUVRE";
+  expect(forGadget(text)).toBe(text.replace("æ", "ae"));
+  expect(forGadget("Prêt\u202f? 10\u00a0000")).toBe("Prêt ? 10 000"); // the spaces of French that do not break
+  expect(drawnIn("fr", forGadget(text))).toBe(text.replace("æ", "ae"));
+  for (const l of ["en", "pt-BR", "de"]) expect(drawnIn(l, forGadget(text))).toBe(plain);
+  expect(drawnIn("pt-BR", "Ação: você, à noite, é ótimo… ü")).toBe("Ação: você, à noite, é ótimo… ü");
+
+  const older = await pairedGadget("Ancien"), french = await pairedGadget("Neuf");
+  await status(french.token, { language: "fr" });
+  expect((await api("/ask", { title: "Très bien ?", text, options: ["Où", "Là"], wait: false })).status).toBe(200);
+  const seen = async (token: string, more = {}) => ((await (await status(token, more)).json()).messages as { title: string; text: string; options: string[] }[]).at(-1);
+  expect(await seen(french.token, { language: "fr" })).toMatchObject({ title: "Très bien ?", text: text.replace("æ", "ae"), options: ["Où", "Là"] });
+  expect(await seen(older.token)).toMatchObject({ title: "Tres bien ?", text: plain, options: ["Ou", "Là"] });
+  // The same gadget, back on a firmware without them.
+  expect(await seen(french.token, { language: "en" })).toMatchObject({ title: "Tres bien ?" });
 });

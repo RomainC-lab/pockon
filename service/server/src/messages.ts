@@ -25,10 +25,12 @@ export const GADGET_MAX = 4;
 
 // What the gadget's fonts can draw (design/c_export.py, CHARS). Text from outside is brought to it: typographic
 // quotes and dashes become plain ones, other accented letters lose the accent, anything else (emoji) goes away.
+// The letters that came with French are kept here, and leave on the way to a gadget that may lack them (`drawnIn`).
+const FRENCH = "ÈËÎÏÙÛŒèëîïùûœ";
 const FONT = new Set(
-  [...Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)), ..."ÁÀÂÃÉÊÍÓÔÕÚÇáàâãéêíóôõúçü…·×°–"],
+  [...Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)), ..."ÁÀÂÃÉÊÍÓÔÕÚÇáàâãéêíóôõúçü…·×°–", ...FRENCH],
 );
-const SWAP: Record<string, string> = { "‘": "'", "’": "'", "“": '"', "”": '"', "—": "–", "\t": " ", "•": "·" };
+const SWAP: Record<string, string> = { "‘": "'", "’": "'", "“": '"', "”": '"', "—": "–", "\t": " ", "•": "·", "\u00a0": " ", "\u202f": " ", æ: "ae", Æ: "AE" };
 
 export function forGadget(text: string): string {
   let out = "";
@@ -43,6 +45,14 @@ export function forGadget(text: string): string {
   }
   return out.replace(/[ ]{2,}/g, " ").trim();
 }
+
+const BARE: Record<string, string> = Object.fromEntries([...FRENCH].map((l) => [l, l === "œ" ? "oe" : l === "Œ" ? "OE" : l.normalize("NFD")[0]!]));
+/**
+ * The same words, for a gadget that shows `language`. A firmware that speaks French has its letters, as both came
+ * together. An older one shows "?" for them, and nothing else tells the two apart: any other language gets plain letters.
+ */
+export const drawnIn = <T>(language: string, words: T): T =>
+  language === "fr" || words === undefined ? words : JSON.parse(JSON.stringify(words).replace(new RegExp(`[${FRENCH}]`, "g"), (l) => BARE[l]!));
 
 const sha256 = (s: string) => new Bun.CryptoHasher("sha256").update(s).digest("hex");
 const words = (message: string, code?: string) => ({ error: message, ...(code ? { code } : {}) });

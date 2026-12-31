@@ -58,6 +58,7 @@ when no gadget has firmware 0.3.26. An answer is not an approval:
 
 Text is shown as sent, in the gadget's language (`GET /gadgets` gives it). Characters the gadget's fonts don't have
 are brought to them: typographic quotes and dashes become plain ones, other accents go (`ñ` → `n`), emoji are dropped.
+The letters of French stay on a gadget in French, and are plain on the others (`è` → `e`, `œ` → `oe`).
 
 Errors come with a sentence saying what to fix: `401` without a valid key, `400` with the field that is wrong, `404`
 for a gadget that is not in the account, `403` for a key that may not do it, `429` past its limits, `409` when the account has no gadget.

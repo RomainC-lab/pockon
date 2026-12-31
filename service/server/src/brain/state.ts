@@ -27,7 +27,7 @@ export const languageOf = async (deviceId: string | null, userId: string) => {
   const targets = await db.selectDistinct({ language: device.language }).from(device).where(eq(device.ownerId, userId)).limit(2);
   if (targets.length === 1) return wordsIn(targets[0]!.language);
   const [owner] = await db.select({ language: user.language }).from(user).where(eq(user.id, userId));
-  return owner?.language === "pt-BR" ? "pt-BR" : "en";
+  return wordsIn(owner?.language ?? "en");
 };
 
 const OWN = "brain:own"; // its own idea: these are counted
@@ -73,9 +73,10 @@ export async function card(b: Brain, deviceId: string | null, title: string, tex
   return true;
 }
 
+const WHOLE = { "pt-BR": " (inteiro no painel)", en: " (whole on the dashboard)", fr: " (en entier dans le dashboard)" };
 /** Asks for the person's yes, or for a choice between two, and waits. Only the option tapped counts. */
 export async function askPerson(b: Brain, deviceId: string | null, title: string, text: string, options: string[], signal: AbortSignal, sent?: (id: string) => Promise<void>, more: { seconds?: number; quiet?: boolean; own?: boolean; look?: Look } = {}): Promise<AskResult> {
-  const whole = (await languageOf(deviceId, b.userId)) === "en" ? " (whole on the dashboard)" : " (inteiro no painel)";
+  const whole = WHOLE[await languageOf(deviceId, b.userId)];
   // A command is shown as far as the gadget can: 512 bytes.
   const max = more.look ? 440 : 280, link = more.look?.how === "file" || more.look?.how === "failed";
   if (forGadget(text).trim().length > max) text = cut(text, max - whole.length) + whole;

@@ -30,7 +30,7 @@ export function alike(a: string, b: string): number {
 
 /** A password, a key or a card's number: never kept, whoever asks. */
 export function secret(s: string): boolean {
-  if (/\b(senha|password|passcode|token|api[ _-]?key|chave (da|de) api|secret|cvv|pin)\b[^.\n]{0,20}(:|=|\s(é|eh|is))\s*\S+/iu.test(s)) return true;
+  if (/\b(senha|password|passcode|token|api[ _-]?key|chave (da|de) api|secret|cvv|pin|mot de passe|clé (d['’]|de l['’])?api)\b[^.\n]{0,20}(:|=|\s(é|eh|is|est\b))\s*\S+/iu.test(s)) return true;
   if (/\b(sk|pk|ghp|gho|xox[abp]|AKIA|AIza)[-_A-Za-z0-9]{12,}/.test(s)) return true;
   if (/\b(?:\d[ -]?){13,19}\b/.test(s)) return true;
   return s.split(/\s+/).some((w) => w.length >= 24 && !/^https?:/.test(w) && /\d/.test(w) && /[a-z]/.test(w) && /[A-Z]/.test(w));

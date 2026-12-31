@@ -1,4 +1,4 @@
-import { languageName, tr } from "./i18n";
+import { colon, languageName, tr } from "./i18n";
 // Recordings with minutes (docs/recorder.md). A gadget sends a conversation in parts of up to half a minute as it goes,
 // or later when it was offline; the parts are heard as they come, and once the gadget says it is over a model writes the
 // minutes. All of it is in the database, so a restart loses nothing. The sound stays only if the owner wants it to.
@@ -105,7 +105,7 @@ function lines(r: Recording): string {
   const l = r.language, out: string[] = [];
   const add = (head: string, list: string[]) => list.length && out.push(`# ${head}`, ...list);
   add(say(l, "decisions"), r.decisions);
-  add(say(l, "tasks"), r.tasks.map((t) => (t.who ? `${t.who}: ${t.what}` : t.what)));
+  add(say(l, "tasks"), r.tasks.map((t) => (t.who ? `${t.who}${colon(l)} ${t.what}` : t.what)));
   if (!out.length) add(say(l, "summary"), [r.summary]);
   let text = "";
   for (const line of out.map((s) => forGadget(s).replace(/\s+/g, " ").trim())) {

@@ -428,7 +428,7 @@ export const isSlow = (name: string, r: Run) => !!TOOLS[name]?.slow || !!r.outer
 
 // ---------------------------------------------------------------- the connected services
 
-const ASK = { "pt-BR": ["Negar", "Aprovar"], en: ["Deny", "Approve"] };
+const ASK = { "pt-BR": ["Negar", "Aprovar"], en: ["Deny", "Approve"], fr: ["Refuser", "Approuver"] };
 const show = (v: unknown): string => (typeof v === "string" ? v : JSON.stringify(v));
 /** What will be done, as the person reads it: exactly what goes, in the order it goes. */
 export const callWords = (input: Record<string, unknown>) => Object.entries(input).map(([k, v]) => `${k.replace(/[_-]+/g, " ")}: ${holesSaid(show(v)).replace(/\s+/g, " ")}`).join(" · ");
