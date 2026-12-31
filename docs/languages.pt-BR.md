@@ -5,7 +5,8 @@
 O Pockon começa com dois idiomas: inglês (`en`) e português do Brasil (`pt-BR`). O core decide qual o gadget mostra,
 e todos os outros seguem: as telas do próprio core, todos os plugins e todos os clients. Código, comentários e
 registros são sempre em inglês, seja qual for o idioma que o gadget mostra. O gadget também fala francês (`fr`), que
-vem da comunidade; o serviço e o painel ainda não, então o que eles mandam para um gadget em francês vai em inglês.
+vem da comunidade; o serviço e o painel ainda não, então os textos fixos do serviço chegam em inglês a um gadget em
+francês. O que o assistente responde ali é em francês, e a ata de uma gravação também.
 
 ## Painel
 

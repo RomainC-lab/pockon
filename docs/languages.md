@@ -5,7 +5,8 @@
 Pockon starts with two languages: English (`en`) and Brazilian Portuguese (`pt-BR`). The core decides which one the
 gadget shows, and everyone else follows it: the core's own screens, every plugin, and every client. Code, comments
 and logs are always in English, whatever language the gadget shows. The gadget also speaks French (`fr`), from the
-community; the service and the dashboard do not yet, so what they send to a gadget in French is in English.
+community; the service and the dashboard do not yet, so the service's fixed texts reach a gadget in French in English.
+What the assistant answers there is in French, and so are the minutes of a recording.
 
 ## Dashboard
 
