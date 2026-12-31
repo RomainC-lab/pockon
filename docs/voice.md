@@ -110,16 +110,16 @@ compressed once, on the service, from what the provider sends at 24 kHz: no step
 ## How it works
 
 One request carries the whole talk, so the first sentence plays while the rest is still being written. The voice is asked
-for one whole sentence at a time, so none loses its sense, and the next one is made while this one is on its way (not on
-a server of one's own, which makes one at a time). With the real Soniox, on 2026-12-31, four answers of 12 to 17 seconds:
+for one whole sentence at a time, so none loses its sense, and the next one is asked for once this one begins to
+come (not on a server of one's own, which makes one at a time). With the real Soniox, on 2026-12-31, four answers of 12 to 17 seconds:
 
 | | One after the other | The next one ahead |
 |---|---|---|
-| First sound after the answer starts to be written | 0.5 to 0.8 s | 0.5 to 0.7 s |
-| A 16 s answer is all on the gadget's side in | 13 s | 8.5 s |
+| First sound after the answer starts to be written | 0.5 to 0.8 s | 0.5 to 0.9 s |
+| A 16 s answer is all on the gadget's side in | 13 s | 8.7 s |
 | Sent for each second of voice, words included | 2.7 KB | 2.7 KB |
-| Answers without a break on a 3G network that stops for 0.5 to 2 s now and then (computed) | 58% | 92% |
-| The same at 80 kbit/s, stopping for 0.8 to 3 s (computed) | 21% | 61% |
+| Answers without a break on a 3G network that stops for 0.5 to 2 s now and then (computed) | 58% | 90% |
+| The same at 80 kbit/s, stopping for 0.8 to 3 s (computed) | 21% | 58% |
 
 The last two lines pass the measured packets through a made-up network: no gadget was on a real one. Soniox can also take
 the text as it is written, over one open connection. Tried ten times each way, its first sound came later: 0.84 s against
@@ -154,6 +154,20 @@ missed is told at once.
 In the core it is [`talk.c`](../gadget/src/talk.c): one task for the audio and one for the network, both made at the
 first talk. Each board brings the microphone, the speaker and the connection
 ([`port.h`](../gadget/include/pockon/port.h)).
+
+## Hearing it again
+
+The voice of each whole sentence stays on the service for 7 days, compressed as the gadget got it. Hearing an answer, a
+notice or a plugin's words again asks no provider for them: it costs nothing and starts at once. Stopped in the middle,
+only the sentences not made yet are asked for.
+
+- It is each account's own, at most 50 MB (about five hours); the oldest go first.
+- Another voice, model or language makes it again.
+- The words are not kept with it, only a digest of them.
+- Erasing something said, a work, a note or a recording, or disconnecting a plugin, erases all the voice kept for that
+  account: which sentences came from where is not known.
+
+It is in the service's own database, so it is also in a backup of it.
 
 ## Measured on the boards
 

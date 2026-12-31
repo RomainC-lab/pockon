@@ -113,16 +113,16 @@ vez só, no serviço, a partir do que o provedor manda a 24 kHz: nenhuma etapa n
 ## Como funciona
 
 Um pedido só leva a conversa inteira, então a primeira frase toca enquanto o resto ainda é escrito. A voz é pedida uma
-frase inteira por vez, para nenhuma perder o sentido, e a próxima é feita enquanto esta está a caminho (menos num servidor
-próprio, que faz uma de cada vez). Com a Soniox de verdade, em 31/12/2026, quatro respostas de 12 a 17 segundos:
+frase inteira por vez, para nenhuma perder o sentido, e a próxima é pedida assim que esta começa a chegar (menos num
+servidor próprio, que faz uma de cada vez). Com a Soniox de verdade, em 31/12/2026, quatro respostas de 12 a 17 segundos:
 
 | | Uma depois da outra | A próxima adiantada |
 |---|---|---|
-| Primeiro som depois que a resposta começa a ser escrita | 0,5 a 0,8 s | 0,5 a 0,7 s |
-| Uma resposta de 16 s chega inteira ao lado do gadget em | 13 s | 8,5 s |
+| Primeiro som depois que a resposta começa a ser escrita | 0,5 a 0,8 s | 0,5 a 0,9 s |
+| Uma resposta de 16 s chega inteira ao lado do gadget em | 13 s | 8,7 s |
 | Enviado por segundo de voz, com as palavras | 2,7 KB | 2,7 KB |
-| Respostas sem corte num 3G que para de 0,5 a 2 s de vez em quando (calculado) | 58% | 92% |
-| O mesmo a 80 kbit/s, parando de 0,8 a 3 s (calculado) | 21% | 61% |
+| Respostas sem corte num 3G que para de 0,5 a 2 s de vez em quando (calculado) | 58% | 90% |
+| O mesmo a 80 kbit/s, parando de 0,8 a 3 s (calculado) | 21% | 58% |
 
 As duas últimas linhas passam os pacotes medidos por uma rede inventada: nenhum gadget esteve numa rede de verdade assim.
 A Soniox também aceita o texto enquanto ele é escrito, numa conexão aberta. Em dez tentativas de cada jeito, o primeiro som
@@ -156,6 +156,20 @@ mudança que ele perdeu ser avisada na hora.
 
 No core é o [`talk.c`](../gadget/src/talk.c): uma tarefa para o áudio e uma para a rede, criadas na primeira conversa.
 Cada placa traz o microfone, o alto-falante e a conexão ([`port.h`](../gadget/include/pockon/port.h)).
+
+## Ouvir de novo
+
+A voz de cada frase inteira fica no serviço por 7 dias, comprimida como o gadget recebeu. Ouvir de novo uma resposta, um
+aviso ou as palavras de um plugin não pede nada a nenhum provedor: não custa nada e começa na hora. Se a pessoa parou no
+meio, só são pedidas as frases que ainda não foram feitas.
+
+- É de cada conta, no máximo 50 MB (umas cinco horas); as mais antigas saem primeiro.
+- Outra voz, outro modelo ou outro idioma faz a voz de novo.
+- As palavras não ficam junto, só um resumo criptográfico delas.
+- Apagar algo que foi dito, um trabalho, uma nota ou uma gravação, ou desconectar um plugin, apaga toda a voz guardada
+  daquela conta: não se sabe de onde veio cada frase.
+
+Fica no banco de dados do próprio serviço, então também está num backup dele.
 
 ## Medido nas placas
 
