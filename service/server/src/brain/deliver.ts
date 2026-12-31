@@ -14,7 +14,7 @@ import type { Outer } from "./services";
 export const DELIVER = {
   "pt-BR": { later: "Depois", panel: "No painel", retry: "Tentar", sent: "Enviado:", unsent: "Não foi enviado", kept: "Está guardado no painel", kinds: { sheet: "Planilha", slides: "Apresentação", picture: "Imagem", text: "Documento", other: "Arquivo" } },
   en: { later: "Later", panel: "Dashboard", retry: "Try again", sent: "Sent:", unsent: "It was not sent", kept: "It is kept on the dashboard", kinds: { sheet: "Sheet", slides: "Slides", picture: "Picture", text: "Document", other: "File" } },
-  fr: { later: "Plus tard", panel: "Dashboard", retry: "Réessayer", sent: "Envoyé :", unsent: "Non envoyé", kept: "Conservé dans le dashboard", kinds: { sheet: "Tableau", slides: "Présentation", picture: "Image", text: "Document", other: "Fichier" } },
+  fr: { later: "Plus tard", panel: "Dashboard", retry: "Réessayer", sent: "Envoyé :", unsent: "Non envoyé", kept: "Conservé dans le dashboard", kinds: { sheet: "Tableur", slides: "Présentation", picture: "Image", text: "Document", other: "Fichier" } },
 };
 export const TO_MAX = 4; // services on the card, besides the dashboard
 const CARRY_MAX = 8 * 1024 ** 2;
