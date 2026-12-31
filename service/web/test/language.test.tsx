@@ -1,7 +1,10 @@
 import { expect, test } from "bun:test";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { App, makeDashboard } from "../src/app";
+import { PixelText } from "../src/components/pixel";
 import { date, initialLanguage, language, languages, percent, setLanguage, tr } from "../src/lib/i18n";
+import { CALLS, curl } from "../src/lib/api-docs";
+import pixel from "../src/design/pixel.json";
 import { size } from "../src/pages/files";
 import { ANSWERS, server } from "./setup";
 import en from "../src/translations/en.json";
@@ -134,5 +137,24 @@ test("French is offered on My account, which sends it to the account", async () 
     dashboard.client.clear();
     setLanguage("pt-BR");
     history.replaceState(null, "", "/");
+  }
+});
+
+test("in every language, the pixel font has the letters of the titles, and the examples of the API are whole commands", async () => {
+  const has = (ch: string) => ch in pixel.glyphs || ch.normalize("NFD")[0]! in pixel.glyphs;
+  try {
+    for (const l of Object.keys(languages) as (keyof typeof languages)[]) {
+      setLanguage(l);
+      const view = render(<PixelText text={tr("permit.allow")} />), plain = render(<PixelText text={tr("permit.allow").replace(/\u00a0/g, " ")} />);
+      expect(view.container.querySelectorAll("rect").length).toBe(plain.container.querySelectorAll("rect").length);
+      expect([...tr("permit.allow").toUpperCase().replace(/\u00a0/g, " ")].filter((ch) => !has(ch))).toEqual([]);
+      for (const c of CALLS) {
+        const read = Bun.spawnSync(["bash", "-n", "-c", curl(c, "https://pockon.example.com")]);
+        expect({ l, call: c.path, wrong: read.stderr.toString() }).toEqual({ l, call: c.path, wrong: "" });
+      }
+    }
+  } finally {
+    cleanup();
+    setLanguage("pt-BR");
   }
 });

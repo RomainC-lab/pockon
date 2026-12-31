@@ -1195,6 +1195,7 @@
   "webhook.notice": "O aviso",
   "webhook.title": "Título",
   "webhook.text": "Texto",
+  "calls.refresh": "Atualizar",
   "webhook.send_notices_only_sometimes": "Avisar só às vezes",
   "webhook.other_requests_are_logged_silently": "Os outros envios ficam no registro, sem som.",
   "webhook.field_to_check": "Campo que decide",
