@@ -13,7 +13,8 @@ const requests = new AsyncLocalStorage<{ language: Language }>();
 export function preferred(header?: string): Language {
   const choices = header?.toLowerCase().split(",").map(part => {
     const [tag, q] = part.trim().split(/;\s*q=/);
-    return { language: TAGS[tag!.split("-")[0]!], weight: q === undefined ? 1 : Number(q) };
+    const code = tag!.split("-")[0]!;
+    return { language: Object.hasOwn(TAGS, code) ? TAGS[code] : undefined, weight: q === undefined ? 1 : Number(q) };
   }).filter(c => c.weight > 0 && c.language).sort((a, b) => b.weight - a.weight);
   return header ? choices?.[0]?.language ?? "en" : "pt-BR";
 }

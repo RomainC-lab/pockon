@@ -110,8 +110,8 @@ describe("the memory", () => {
     const results = asked().at(-1)!.body.messages.filter((m: any) => m.role === "tool").map((m: any) => m.content);
     expect(results[0]).toContain("exact words");
     expect(results[1]).toContain("never kept");
-    for (const s of ["minha senha é azul42", "sk-abcdefghijklmnop1234", "4111 1111 1111 1111", "o pin: 9921", "mon mot de passe est azur42", "clé d'API : 9921"]) expect(secret(s)).toBe(true);
-    for (const s of ["A pessoa acorda às 7h30.", "O pinheiro é alto", "Reunião em 24/12/2026 às 15:00", "La clé est chez la gardienne"]) expect(secret(s)).toBe(false);
+    for (const s of ["minha senha é azul42", "sk-abcdefghijklmnop1234", "4111 1111 1111 1111", "o pin: 9921", "mon mot de passe est azur42", "Mon mot de passe c'est azur42", "Le mot de passe du wifi, c’est azur42", "mon mot de passe sera azur42", "l'ancien mot de passe était azur42", "mon code pin, ce sera 9921", "clé d'API : 9921", "la clé d’API c’est azur42"]) expect(secret(s)).toBe(true);
+    for (const s of ["A pessoa acorda às 7h30.", "O pinheiro é alto", "Reunião em 24/12/2026 às 15:00", "La clé est chez la gardienne", "Le mot de passe a été changé hier", "J'ai oublié mon mot de passe. C'est embêtant", "C'est noté, ce sera demain", "Le mot de passe expire en mars"]) expect(secret(s)).toBe(false);
   });
 
   test("without a decision account a fixed rule holds: the same words are one, other words are the newer", async () => {

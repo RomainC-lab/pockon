@@ -16,7 +16,7 @@ import { db } from "../db";
 import { message, note, work } from "../db/schema";
 import { gadgetOf } from "../gadget";
 import { speakingAs } from "../plugins/speakers";
-import { drawnIn, forGadget } from "../messages";
+import { cutBytes, drawnIn, forGadget } from "../messages";
 import { minutesAloud } from "../recordings";
 import { decode, level, opusOut, packetReader, spoken, wav, HEARD_RATE } from "./audio";
 import { cued, feels, unfelt } from "./feeling";
@@ -48,16 +48,6 @@ export function sentences() {
     if (end) out.push(left), (left = "");
     return out.map((s) => s.replace(/[*_`#]+/g, "").trim()).filter(Boolean);
   };
-}
-
-/** The start of a text in at most `most` bytes, whole characters only. */
-function cutBytes(text: string, most: number): string {
-  let out = "", n = 0;
-  for (const ch of text) {
-    if ((n += Buffer.byteLength(ch)) > most) break;
-    out += ch;
-  }
-  return out;
 }
 
 async function speech(body: ReadableStream<Uint8Array> | null): Promise<Uint8Array[] | "long"> {
