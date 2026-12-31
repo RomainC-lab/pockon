@@ -26,6 +26,12 @@ type Vars = { Variables: { user: Session["user"] | null; session: Session["sessi
 
 export const app = new Hono<Vars>();
 app.use("*", (c, next) => withLanguage(preferred(c.req.header("Accept-Language")), next));
+// A browser that opened it with https once never tries this address without it again, for half a year.
+if (env.publicUrl.startsWith("https:"))
+  app.use("*", async (c, next) => {
+    await next();
+    c.header("Strict-Transport-Security", "max-age=15552000");
+  });
 
 // The gadget's API comes first and has no login session: a gadget sends its own token.
 app.route("/api/device", gadgetApi);
@@ -123,8 +129,10 @@ app.all("/api/*", (c) => c.json({ error: tr("error.app.this_path_doesnt_exist") 
 
 // The dashboard: files from web/dist, and index.html for any other path, so its own routes open on reload.
 app.get("*", async (c) => {
-  const path = decodeURIComponent(new URL(c.req.url).pathname);
-  if (!path.includes("..") && path !== "/") {
+  // Only an address that could be one of our files is looked for on the disk. Robots try all sorts of others: too long, with
+  // code inside, or badly written.
+  const path = new URL(c.req.url).pathname;
+  if (/^\/[\w./-]{1,200}$/.test(path) && !path.includes("..")) {
     const file = Bun.file(env.webDir + path);
     if (await file.exists()) {
       const cache = path.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache";
