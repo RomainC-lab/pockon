@@ -129,8 +129,8 @@ describe("when", () => {
     expect(w({ repeat: "never", nextAt: d("2026-12-28T18:00") }, "fr")).toBe("Aujourd'hui, à 18:00");
     expect(w({ repeat: "weekdays" }, "fr")).toBe("Lun à ven, à 08:00");
     expect(w({ repeat: "days", days: [0, 1, 3] }, "fr")).toBe("Lun, mer et dim, à 08:00");
-    expect(w({ repeat: "monthly" }, "fr")).toBe("Le 28 du mois, à 08:00");
-    expect(w({ times: timesEvery(120, "08:00", "18:00") }, "fr")).toBe("Tous les jours, toutes les 2 h, 08:00 à 18:00");
+    expect(w({ repeat: "monthly" }, "fr")).toBe("Le 28 de chaque mois, à 08:00");
+    expect(w({ times: timesEvery(120, "08:00", "18:00") }, "fr")).toBe("Tous les jours, toutes les 2 h, de 08:00 à 18:00");
     expect(w({ times: timesEvery(60, "00:00") }, "fr")).toBe("Tous les jours, toutes les heures");
     expect(dayWords(d("2027-01-05T09:00"), ZONE, "fr", now)).toBe("Mar, 05/01, à 09:00");
   });

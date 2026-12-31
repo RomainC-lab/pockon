@@ -402,7 +402,7 @@ const SAY = {
   },
   fr: {
     connect: "Connectez ce plugin dans le dashboard, sous Plugins.",
-    again: "La connexion est terminée. Reconnectez-le dans le dashboard, sous Plugins.",
+    again: "La connexion a expiré. Reconnectez ce plugin dans le dashboard, sous Plugins.",
     away: (h: string) => `${h} n'a pas répondu. Réessayez.`,
     error: (h: string, n: number) => `${h} a renvoyé l'erreur ${n}.`,
     long: (h: string) => `${h} a envoyé trop de données.`,

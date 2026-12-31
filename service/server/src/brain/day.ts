@@ -95,7 +95,7 @@ const last = new Map<string, string>(); // of each gadget
 const FAILED = {
   "pt-BR": { title: "Não foi feito", gone: "Isso não está mais na sua conta.", past: "A hora dele já passou. Peça outra hora ao Assistente.", going: "Já está rodando agora.", many: "Já há rotinas demais. Apague uma antes, no painel." },
   en: { title: "It was not done", gone: "That is no longer in your account.", past: "Its time went by. Ask the Assistant for another.", going: "It is already running.", many: "There are too many routines. Delete one first, on the dashboard." },
-  fr: { title: "Ce n'est pas fait", gone: "Ce n'est plus dans votre compte.", past: "L'heure est passée. Demandez-en une autre à l'Assistant.", going: "C'est déjà en cours.", many: "Il y a trop de routines. Effacez-en une d'abord, dans le dashboard." },
+  fr: { title: "Ce n'est pas fait", gone: "Ce n'est plus dans votre compte.", past: "L'heure est passée. Demandez-en une autre à l'Assistant.", going: "C'est déjà en cours.", many: "Il y a trop de routines. Supprimez-en une d'abord, dans le dashboard." },
 };
 /** Does it. What did not work comes as a card: the gadget had already said that it would. */
 export async function didOnDay(userId: string, deviceId: string, d: Did): Promise<void> {
