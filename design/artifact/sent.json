@@ -41,7 +41,7 @@
  },
  "Telas/05b-wifi-setup.png": {
   "from": "design/export/screens/05b-wifi-setup.svg",
-  "sha256": "18c19c011c0158541dde95ba0d9cadf36427b32618f243451e75ac0f9467d527"
+  "sha256": "0364d8897d2d330f3a92332796199fc2a06bbdf50099b3aeb74f71c94a2aeb8b"
  },
  "Telas/05c-network.png": {
   "from": "design/export/screens/05c-network.svg",
@@ -201,11 +201,11 @@
  },
  "Folhas/board-screens.png": {
   "from": "design/preview/board-screens.png",
-  "sha256": "cd5c1364d52b893b69550919eea4d3aac76e35a854ac535eb68c76d1aac5022a"
+  "sha256": "dbd8fd10935a69d43eaca3d72e23e7f3d5d9fcad152afdef9256458c202f7dd7"
  },
  "Folhas/board-round.png": {
   "from": "design/preview/board-round.png",
-  "sha256": "37aa4a535509005353cdf1331a7278287dea2649e90e17f890a92febcc7f86d0"
+  "sha256": "f49eb954f86cdf7eeb80639014e29dacb7905b11303c89bf0bbc2739b5b4daea"
  },
  "Folhas/chat-square.png": {
   "from": "design/preview/chat-square.png",
@@ -225,11 +225,11 @@
  },
  "Folhas/firmware-square.png": {
   "from": "design/preview/firmware-square.png",
-  "sha256": "05c3c147a223cd122c8d287b72b8cda0f30e872a75e4acb1e5cfab4d480e9a74"
+  "sha256": "6cb6dc9fcfa7cd237096372719758e1027a0a165386889a8597257e844d01472"
  },
  "Folhas/firmware-round.png": {
   "from": "design/preview/firmware-round.png",
-  "sha256": "b75d38db0d08b9e5dcdcb6b5f12d8eafd44231aa55220a3dcb90f6432bd2b6a4"
+  "sha256": "1df215dd5af1d6b92353eacf6a4e3e86fb61428376cf83a7cd4bc7122527d574"
  },
  "Folhas/icons.png": {
   "from": "design/preview/sheet-icons.png",
@@ -273,11 +273,19 @@
  },
  "Folhas/first-square.png": {
   "from": "design/preview/first-square.png",
-  "sha256": "d475b9e88b364f387eac04ae5e97f9c51283d9d161fd63aa180564d4e5128d67"
+  "sha256": "1b15bd6967c1d4a4742c75e51a8ccce0921483282446c4b73e0335923be76196"
  },
  "Folhas/first-round.png": {
   "from": "design/preview/first-round.png",
-  "sha256": "96bdced246adfff80293c193c6d5dc5159bd5aab14b6856743e7126bce6368db"
+  "sha256": "d87800387231e40ed9c8b8f9128ddacc90159ad03cce10e95778178e5ba23354"
+ },
+ "Folhas/panels-square.png": {
+  "from": "design/preview/panels-square.png",
+  "sha256": "24c90ca6273d5bf3909aee2406c520f7b181d8c81e7d3daae3b1078c26b045bf"
+ },
+ "Folhas/panels-round.png": {
+  "from": "design/preview/panels-round.png",
+  "sha256": "f37843c63cd366ef9af48871a4413b980b3c0babc9d219488bc3ad02359862bf"
  },
  "Página de configuração/setup-page.png": {
   "from": "design/preview/setup-page.png",
@@ -313,7 +321,7 @@
  },
  "Telas redondas/05b-wifi-setup.png": {
   "from": "design/export/round/05b-wifi-setup.svg",
-  "sha256": "34f4f6c77569bde92814c95c76852081c2ffd3da07e53bfd5296b1ad50359f51"
+  "sha256": "51b27c23c0a2732e50d7f54468b4e021d1bc2e74c3cd99c59c6a1f5255ba7fb1"
  },
  "Telas redondas/05c-network.png": {
   "from": "design/export/round/05c-network.svg",
@@ -509,7 +517,7 @@
  },
  "project/README.md": {
   "from": "design/artifact/project/README.md",
-  "sha256": "e17c493f0b82c7109350b17bb1692fff42c5049203a3ae17a6420fe522e7f0ae"
+  "sha256": "730f110749217ff1d4dd14bf2ad7f6368c800fb1af92398410239888ae87caf8"
  },
  "project/components/Cover/preview.html": {
   "from": "design/artifact/project/components/Cover/preview.html",
@@ -517,7 +525,7 @@
  },
  "project/design-system.json": {
   "from": "design/artifact/project/design-system.json",
-  "sha256": "3306b09eef352f927ea9249d07f30fd5efde39c93ed55d7b374dc80989792213"
+  "sha256": "1a4891fb2f14f2c4f6a3095912bb15f8c4ce82ebedbf6819b97fb8641336112c"
  },
  "project/tokens.json": {
   "from": "design/artifact/project/tokens.json",
@@ -525,6 +533,6 @@
  },
  "docs": {
   "from": "docs/design-system.pt-BR.md",
-  "sha256": "c94f51fc5abe6ccb7f4dddf3653be3e6a758361e1599f9330d75017f56e55ab6"
+  "sha256": "9b8e94314b72ea008d86cf9524aa8a7f0a7727f98de8d0efec855762d1a1c6d0"
  }
 }
