@@ -146,7 +146,7 @@ export async function minutesAloud(id: string, deviceId: string, language: strin
   const [r] = await db.select().from(recording).where(and(eq(recording.id, id), eq(recording.deviceId, deviceId), eq(recording.state, "ready")));
   if (!r) return [];
   const list = (head: string, all: string[]) => (all.length ? `${head}. ${all.map((s) => s.replace(/[.;]*$/, ".")).join(" ")}` : "");
-  const whole = [r.summary, list(say(language, "decisions"), r.decisions), list(say(language, "tasks"), r.tasks.map((t) => (t.who ? `${t.who}: ${t.what}` : t.what)))].filter(Boolean).join("\n");
+  const whole = [r.summary, list(say(language, "decisions"), r.decisions), list(say(language, "tasks"), r.tasks.map((t) => (t.who ? `${t.who}${colon(language)} ${t.what}` : t.what)))].filter(Boolean).join("\n");
   return [{ userId: r.userId, title: forGadget(r.title), whole }];
 }
 

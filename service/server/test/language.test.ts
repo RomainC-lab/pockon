@@ -58,6 +58,11 @@ test("a header, a gadget or an account in French gets French, and an unknown lan
   expect(withLanguage("fr", () => tr("hooks.use", { tool: "Bash" }))).toBe("Utiliser Bash ?");
   expect([say("fr", "tasks"), say("de", "tasks")]).toEqual(["Tâches", "Tasks"]);
   expect(whyWords("fr", new VoiceError("hear", "custom", "odd", ""))).toBe("Votre serveur n'a pas réussi à écouter. Réessayez.");
+  expect(whyWords("fr", new VoiceError("hear", "custom", "permission", ""))).toBe("Votre serveur n'autorise pas cette clé à écouter. Changez-la dans le dashboard, sous IA.");
+  // A plan's name is a text too, in the language of the message and not of the request.
+  const ended = (l: string, id: string) => withLanguage("pt-BR", () => whyWords(l, new VoiceError("think", id, "signin", "")).split(". ")[0]);
+  expect(["pt-BR", "en", "fr"].map((l) => ended(l, "claudecode"))).toEqual(["A entrada em Plano do Claude terminou", "The sign-in to Claude plan ended", "La connexion à Claude a expiré"]);
+  expect(["pt-BR", "en", "fr"].map((l) => ended(l, "codex"))).toEqual(["A entrada em Plano do ChatGPT terminou", "The sign-in to ChatGPT plan ended", "La connexion à ChatGPT a expiré"]);
   expect(stepOf("read_page", { address: "https://www.example.com/a" }, "", undefined, "fr")).toEqual({ what: "Je lis une page", where: "example.com" });
   expect(clock("fr", new Date(Date.UTC(2099, 0, 5, 9)).toISOString(), "UTC")).toBe("05/01 09:00");
 });

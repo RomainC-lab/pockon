@@ -30,6 +30,13 @@ export const languageOf = async (deviceId: string | null, userId: string) => {
   return wordsIn(owner?.language ?? "en");
 };
 
+/** Where things are on the dashboard, as its menu says it. */
+export const DASHBOARD = {
+  "pt-BR": { services: "Cérebro, Serviços", settings: "Cérebro, Ajustes", files: "Arquivos" },
+  en: { services: "Brain, Services", settings: "Brain, Settings", files: "Files" },
+  fr: { services: "Cerveau, Services", settings: "Cerveau, Réglages", files: "Fichiers" },
+};
+
 const OWN = "brain:own"; // its own idea: these are counted
 const sender = (userId: string, gadgets: string[] | null, own = false): Sender => ({ userId, name: "Pockon", keyId: own ? OWN : "brain", scopes: ["notify", "ask"], gadgets });
 

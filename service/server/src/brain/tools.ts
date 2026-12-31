@@ -12,10 +12,11 @@ import type { Tool } from "../voice/models";
 import type { Voice } from "../voice/settings";
 import { plainTime, ruleWords } from "./clock";
 import { APP_NAMES, appOf, ask, type Clock, type Told, worksChanged } from "./gadget";
+import { colon } from "../i18n";
 import { find, forget, keep, plain, said, secret } from "./memory";
 import * as notes from "./notes";
 import * as routines from "./routines";
-import { type Brain, card, cut, languageOf } from "./state";
+import { type Brain, card, cut, DASHBOARD, languageOf } from "./state";
 import { readingStep, splitStep, stepOf, withStep } from "./steps";
 import { carries, filled, holesSaid, tappedFor } from "./deliver";
 import { FILE_TOOLS } from "./files";
@@ -438,7 +439,7 @@ export type Asked = "yes" | "no" | "silence";
 /** Asks for the yes to one call. A decision model never answers this (decision 82). */
 export async function permit(r: Run, o: Outer, input: Record<string, unknown>): Promise<Asked> {
   const language = await languageOf(r.deviceId, r.brain.userId);
-  const a = await r.ask!(`${o.service.title}: ${o.tool.title}`, callWords(input), ASK[language]).catch((e) => {
+  const a = await r.ask!(`${o.service.title}${colon(language)} ${o.tool.title}`, callWords(input), ASK[language]).catch((e) => {
     if (r.signal.aborted || !(e instanceof SendError)) throw e;
     console.warn(`brain: ${e.message}`); // too many cards at once, or no gadget any more
   });
@@ -475,7 +476,7 @@ export async function callOuter(r: Run, o: Outer, input: Record<string, unknown>
     console.warn(`brain: service: ${(e as Error).message}`);
     out = {
       failed: true,
-      text: why === "key" ? `${o.service.title} no longer accepts the login. The person has to connect it again on the dashboard, in Cérebro, Serviços.`
+      text: why === "key" ? `${o.service.title} no longer accepts the login. The person has to connect it again on the dashboard, in ${DASHBOARD[await languageOf(r.deviceId, r.brain.userId)].services}.`
         : why === "slow" ? `${o.service.title} took too long. ${o.tool.reads ? "Say so." : "It may have been done or not: say so, and do not repeat it."}`
         : why === "silent" ? `${o.service.title} did not answer. ${o.tool.reads ? "Say so." : "It may have been done or not: say so."}`
         : `${o.service.title} refused it. Say so.`,

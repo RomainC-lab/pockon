@@ -121,6 +121,8 @@ describe("notices and approvals", () => {
 
 test("text is brought to what the gadget's fonts draw", () => {
   expect(forGadget("“Olá” — pedido do Muñoz 🚀 ok")).toBe('"Olá" – pedido do Munoz ok');
+  expect(forGadget("Le billet coûte 12\u00a0€. Il a dit «\u00a0bonjour\u00a0», « merci » et «salut».")).toBe('Le billet coûte 12 EUR. Il a dit "bonjour", "merci" et "salut".');
+  expect(forGadget("−3 °C, peut\u2011être 50 m² ou 2 m³")).toBe("-3 °C, peut-être 50 m2 ou 2 m3");
 });
 
 test("a gadget gets the letters of French only when its firmware speaks it, and never a \"?\"", async () => {
@@ -137,6 +139,10 @@ test("a gadget gets the letters of French only when its firmware speaks it, and 
   const seen = async (token: string, more = {}) => ((await (await status(token, more)).json()).messages as { title: string; text: string; options: string[] }[]).at(-1);
   expect(await seen(french.token, { language: "fr" })).toMatchObject({ title: "Très bien ?", text: text.replace("æ", "ae"), options: ["Où", "Là"] });
   expect(await seen(older.token)).toMatchObject({ title: "Tres bien ?", text: plain, options: ["Ou", "Là"] });
+  // Once it has the message, its letters do not make it news again: the request waits.
+  const { messages } = await (await status(french.token, { language: "fr" })).json(), t = Date.now();
+  await status(french.token, { language: "fr", have: messages.map((m: { id: string }) => m.id), wait: 1 });
+  expect(Date.now() - t).toBeGreaterThan(900);
   // The same gadget, back on a firmware without them.
   expect(await seen(french.token, { language: "en" })).toMatchObject({ title: "Tres bien ?" });
 });

@@ -1,6 +1,6 @@
 // Why a talk did not work, for people: what happened and how to fix it, in the gadget's language. Written to fit the
 // gadget's screen: two short sentences.
-import { type Language, localeOf, wordsIn } from "../i18n";
+import { type Language, localeOf, withLanguage, wordsIn } from "../i18n";
 import { type Part, type Reason, VoiceError } from "./ask";
 import { DECIDE } from "../brain/decide";
 import { SEARCH } from "../brain/web";
@@ -51,7 +51,7 @@ const WHY: Record<Language, Record<Reason, (who: string, does: string, when: str
   },
   fr: {
     key: (w) => `${w} a refusé la clé. Changez-la dans le dashboard, sous IA.`,
-    permission: (w, d) => `La clé ${w} n'autorise pas à ${d}. Changez-la dans le dashboard, sous IA.`,
+    permission: (w, d) => `${w} n'autorise pas cette clé à ${d}. Changez-la dans le dashboard, sous IA.`,
     credit: (w) => `${w} n'a plus de crédit. Vérifiez votre compte sur son site.`,
     voice: (w) => `${w} n'a pas la voix choisie. Prenez-en une autre dans le dashboard.`,
     paidVoice: (w) => `Cette voix ${w} demande un abonnement payant. Prenez-en une autre dans le dashboard.`,
@@ -135,8 +135,11 @@ const OTHER = {
 } as const;
 
 // The same provider has the same name in every kind of account.
-const CALLED: Record<string, string> = { ...Object.fromEntries([...Object.entries(SEARCH), ...Object.entries(DECIDE), ...Object.entries(MODELS)].map(([id, m]) => [id, m.name])), ...NAMES };
-const called = (id: string) => CALLED[id] ?? id;
+const CALLED: Record<string, { name: string }> = { ...SEARCH, ...DECIDE, ...MODELS };
+// Inside a French sentence "Abonnement Claude" would need an article: the plan goes by its short name.
+const PLANS_FR: Record<string, string> = { claudecode: "Claude", codex: "ChatGPT" };
+/** Asked for each time: a plan's name is a text, in the language of the message. */
+const called = (id: string, lang: Language) => (lang === "fr" && PLANS_FR[id]) || withLanguage(lang, () => (NAMES as Record<string, string>)[id] ?? CALLED[id]?.name ?? id);
 
 export const say = (l: string, id: keyof (typeof OTHER)["en"]) => OTHER[wordsIn(l)][id];
 
@@ -152,6 +155,6 @@ const OWN: Record<Language, string> = { "pt-BR": "Seu servidor", en: "Your serve
 export function whyWords(l: string, e: unknown, timeZone?: string): string {
   if (!(e instanceof VoiceError)) return say(l, "broken");
   const lang = wordsIn(l), own = e.provider === "custom";
-  const who = own ? OWN[lang] : called(e.provider);
+  const who = own ? OWN[lang] : called(e.provider, lang);
   return WHY[lang][e.reason](who, DOES[lang][e.part], e.reason === "limit" && timeZone ? clock(lang, e.detail, timeZone) : "");
 }

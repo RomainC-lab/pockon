@@ -30,11 +30,11 @@ const FRENCH = "ÈËÎÏÙÛŒèëîïùûœ";
 const FONT = new Set(
   [...Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)), ..."ÁÀÂÃÉÊÍÓÔÕÚÇáàâãéêíóôõúçü…·×°–", ...FRENCH],
 );
-const SWAP: Record<string, string> = { "‘": "'", "’": "'", "“": '"', "”": '"', "—": "–", "\t": " ", "•": "·", "\u00a0": " ", "\u202f": " ", æ: "ae", Æ: "AE" };
+const SWAP: Record<string, string> = { "‘": "'", "’": "'", "“": '"', "”": '"', "—": "–", "\t": " ", "•": "·", "\u00a0": " ", "\u202f": " ", "«": '"', "»": '"', "−": "-", "\u2011": "-", "€": "EUR", "²": "2", "³": "3", æ: "ae", Æ: "AE" };
 
 export function forGadget(text: string): string {
   let out = "";
-  for (const ch of text.normalize("NFC")) {
+  for (const ch of text.normalize("NFC").replace(/(?<=«)\s+|\s+(?=»)/g, "")) { // the quotes of French have spaces inside
     if (FONT.has(ch)) out += ch;
     else if (ch === "\n") out += "\n";
     else if (SWAP[ch]) out += SWAP[ch];

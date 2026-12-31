@@ -11,7 +11,7 @@ import { SendError } from "../messages";
 import { judge as second } from "./decide";
 import { graver, judge, judgeCode, type Judged, type Kind, type Why } from "./guard";
 import { TO_MAX } from "./deliver";
-import { askPerson, type Brain, languageOf } from "./state";
+import { askPerson, type Brain, DASHBOARD, languageOf } from "./state";
 import { type Def, type Made, no, outside, type Run, tool } from "./tool";
 import { download, PageError } from "./web";
 
@@ -38,8 +38,8 @@ const SAY = {
     deny: "Refuser", allow: "Autoriser", erase: "Effacer", send: "Envoyer", stop: "Tout arrêter", on: "Continuer", ask: "Demander", let: "Autoriser",
     run: "Lancer une commande ?", net: "Lancer avec Internet ?", install: "Installer un programme ?", write: "Modifier un fichier ?", make: "Créer un fichier ?", read: "Ouvrir un fichier ?", download: "Télécharger un fichier ?",
     gone: (n: number | null) => (n === null ? "Effacer des fichiers ?" : n === 1 ? "Effacer 1 fichier ?" : `Effacer ${n} fichiers ?`), alone: "Lancer sans demander ?", blocked: "J'ai bloqué une commande",
-    safe: "Seulement dans son dossier, sans Internet.", sites: "Sites :", back: "Reste 30 jours dans la corbeille.", kept: "La version actuelle est conservée.", danger: "Danger.", grave: "Commande dangereuse", only: "Seulement sur son ordinateur.", program: "Son programme :", again: (n: number) => `${n === 1 ? "Cette commande seulement" : `Ces ${n} commandes seulement`}. Si quelque chose change, je demande.`,
-    why: { outside: "Elle sort de son dossier.", admin: "Elle veut devenir administrateur.", hidden: "Elle cache ce qu'elle fait.", pipe: "Elle lance du code d'Internet jamais vérifié.", flood: "Elle bloque son ordinateur.", erases: "Elle efface des fichiers.", replaces: "Elle écrase des fichiers.", unread: "On ne peut pas savoir tout ce qu'elle fait.", sends: "Elle envoie vos données à l'extérieur.", odd: "Sans rapport avec votre demande." } satisfies Record<Why, string>,
+    safe: "Seulement dans son dossier, sans Internet.", sites: "Sites :", back: "À la corbeille pendant 30 jours.", kept: "La version actuelle est conservée.", danger: "Danger.", grave: "Commande dangereuse", only: "Seulement sur son ordinateur.", program: "Son programme :", again: (n: number) => `${n === 1 ? "Cette commande seulement" : `Ces ${n} commandes seulement`}. Si quelque chose change, je demande.`,
+    why: { outside: "Elle sort de son dossier.", admin: "Elle veut devenir administrateur.", hidden: "Elle cache ce qu'elle fait.", pipe: "Elle lance du code d'Internet jamais vérifié.", flood: "Elle fige son ordinateur.", erases: "Elle efface des fichiers.", replaces: "Elle écrase des fichiers.", unread: "On ne peut pas savoir tout ce qu'elle fait.", sends: "Elle envoie vos données à l'extérieur.", odd: "Sans rapport avec votre demande." } satisfies Record<Why, string>,
   },
 };
 const WRONG: Record<string, string> = {
@@ -52,6 +52,7 @@ const failed = (e: unknown): Made => {
   throw e;
 };
 const wordsFor = async (r: Run) => SAY[await languageOf(r.deviceId, r.brain.userId)];
+const placesFor = async (r: Run) => DASHBOARD[await languageOf(r.deviceId, r.brain.userId)];
 const who = (r: Run) => ({ by: "agent" as const, from: r.about ?? null });
 const note = (r: Run, command: string, end: (typeof ran.$inferInsert)["end"], why: string | null = null) => db.insert(ran).values({ userId: r.brain.userId, command: command.slice(0, 4000), from: r.about?.slice(0, 100) ?? null, end, why });
 
@@ -72,7 +73,7 @@ async function may(r: Run, kinds: Kind[], card: () => Promise<Card> | Card, grav
   if (r.stopped) return { made: no(STOPPED) };
   const how = [...kinds, ...(grave ? ["danger" as const] : [])].map((k) => ({ k, how: r.brain.can[k] }));
   const never = how.find((x) => x.how === "never");
-  if (never) return { made: no(`The person turned this off (${never.k}). They can change it on the dashboard, in Cérebro, Ajustes. Say so if it is needed.`) };
+  if (never) return { made: no(`The person turned this off (${never.k}). They can change it on the dashboard, in ${(await placesFor(r)).settings}. Say so if it is needed.`) };
   if (how.every((x) => x.how === "free" || (x.how === "task" && r.allowed?.has(x.k)))) return { asked: false };
   if (!r.ask) return { made: no("This needs the person's yes on a card: do it inside start_work.") };
   const a = await yes(r, await card());
@@ -291,7 +292,7 @@ export const FILE_TOOLS: Record<string, Def> = {
       await before(r);
       if ("made" in g) return g.made;
       await pc.write(r.brain.userId, i.path, i.text, who(r), r.signal);
-      return `Written: ${i.path}. The person finds it in Arquivos, on the dashboard.`;
+      return `Written: ${i.path}. The person finds it in ${(await placesFor(r)).files}, on the dashboard.`;
     }),
   }),
   run_command: tool({

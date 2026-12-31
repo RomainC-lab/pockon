@@ -2,6 +2,7 @@
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { desc, eq } from "drizzle-orm";
 import { atLocal, dayWords, nextTime, plainTime, ruleWords, timesEvery } from "../src/brain/clock";
+import { listNamed } from "../src/brain/notes";
 import { plan } from "../src/brain/routines";
 import { atWork, reminders, tidy, works } from "../src/brain/run";
 import { brainOf } from "../src/brain/state";
@@ -273,6 +274,13 @@ describe("notes and lists", () => {
     expect(await use({ act: "delete", list: "mercado" })).toContain("Deleted");
     expect(await use({ act: "undo_delete", list: "mercado" })).toBe('Back: "Mercado".');
     expect((await json(api("/lists"))).lists[0].items.map((i: any) => [i.text, i.done])).toEqual([["Café", false], ["Pão", false], ["Ovos", false]]);
+  });
+
+  test("a list is found by the ways to call it in each language", () => {
+    const all = ["Mercado", "Courses", "Épicerie", "Groceries"].map((name, id) => ({ id, name, items: [] }) as unknown as Parameters<typeof listNamed>[0][number]);
+    const called = (name: string) => listNamed(all, name)?.name;
+    for (const n of ["liste de courses", "la liste des courses", "Ma liste de courses", "courses"]) expect([n, called(n)]).toEqual([n, "Courses"]);
+    expect(["la liste de l'épicerie", "liste d'épicerie", "a lista do mercado", "list of groceries", "liste de voyage"].map(called)).toEqual(["Épicerie", "Épicerie", "Mercado", "Groceries", undefined]);
   });
 
   test("on the dashboard, and never in someone else's account", async () => {

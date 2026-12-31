@@ -124,7 +124,9 @@ Open an issue with the "New language" form first. Then, one pull request for eac
    page in `bench/ui/main/CMakeLists.txt` and `net.c`. The Language screen shows it by itself, so `language.title`,
    `language.name` and `language.short` are always its own.
 2. **Service:** `service/server/src/translations/<code>.json` and its place in `service/server/src/i18n.ts`, with the
-   sentences written in the code (`git grep '"pt-BR": {' service/server/src`). Until then a gadget in that language gets
+   sentences written in the code (`git grep '"pt-BR": {' service/server/src`) and the words it listens for, in
+   `service/server/src/brain/`: `EMPTY` and `secret` (`memory.ts`), `CLAIMS` (`think.ts`), `listNamed` (`notes.ts`) and
+   `APPS` (`gadget.ts`). Until then a gadget in that language gets
    the service's words in English; the assistant already answers a talk in the gadget's language. Letters that its
    firmware brought to the fonts go only to a gadget that has them (`drawnIn` in `messages.ts`).
 3. **Dashboard:** `service/web/src/translations/<code>.json` and its line in `languages`, in `service/web/src/lib/i18n.tsx`.

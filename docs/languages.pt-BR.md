@@ -123,7 +123,9 @@ Primeiro abra uma issue com o formulário "New language". Depois, um pull reques
    de configuração dele em `bench/ui/main/CMakeLists.txt` e `net.c`. A tela Idioma mostra o idioma sozinha, então
    `language.title`, `language.name` e `language.short` são sempre dele.
 2. **Serviço:** `service/server/src/translations/<código>.json` e o lugar dele em `service/server/src/i18n.ts`, com as
-   frases escritas no código (`git grep '"pt-BR": {' service/server/src`). Até lá, um gadget naquele idioma recebe as
+   frases escritas no código (`git grep '"pt-BR": {' service/server/src`) e as palavras que ele reconhece, em
+   `service/server/src/brain/`: `EMPTY` e `secret` (`memory.ts`), `CLAIMS` (`think.ts`), `listNamed` (`notes.ts`) e
+   `APPS` (`gadget.ts`). Até lá, um gadget naquele idioma recebe as
    palavras do serviço em inglês; o assistente já responde uma conversa no idioma do gadget. Letras que o firmware dele
    trouxe às fontes só vão para um gadget que as tem (`drawnIn` em `messages.ts`).
 3. **Painel:** `service/web/src/translations/<código>.json` e a linha dele em `languages`, em `service/web/src/lib/i18n.tsx`.
