@@ -199,7 +199,7 @@
   "link.silent_help": "L'adresse est-elle bonne ?",
   "link.address": "Adresse",
   "link.card": "Aucun panneau",
-  "link.card_help": "Touchez ici",
+  "link.card_help": "Touchez pour associer",
   "update.title": "MISE À JOUR",
   "update.new": "Nouvelle version",
   "update.did_not_start": "Échec du démarrage",
