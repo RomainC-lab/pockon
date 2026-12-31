@@ -1194,6 +1194,7 @@
   "webhook.no_fields_match_this_text": "No fields match this text.",
   "webhook.notice": "Notice",
   "webhook.title": "Title",
+  "webhook.text": "Text",
   "webhook.send_notices_only_sometimes": "Send notices only sometimes",
   "webhook.other_requests_are_logged_silently": "Other requests are logged silently.",
   "webhook.field_to_check": "Field to check",

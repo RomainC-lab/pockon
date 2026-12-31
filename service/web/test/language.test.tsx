@@ -73,18 +73,25 @@ test("changing language on My account preserves the path and the active form", a
   }
 });
 
-test("French has its own dates, plurals, units and quotes", () => {
-  const flat = (s: string) => s.replace(/\s/g, " ");
-  const all = () => [percent(0.426), size(3 * 1024 ** 2), tr("files.delete_confirm", { name: "a.txt" }), tr("ai.use", { value: "x" })].map(flat);
+test("French has its own dates, plurals, units and quotes, and the others keep theirs", () => {
+  const all = () => [percent(0.426), size(3 * 1024 ** 2), tr("files.delete_confirm", { name: "a.txt" }), tr("ai.use", { value: "x" })];
+  const day = () => date(new Date(2026, 11, 31), { day: "numeric", month: "long" });
+  const answers = () => [0, 1, 2].map(n => tr("brain.score.answers", { n }));
   try {
     setLanguage("fr");
-    expect(all()).toEqual(["43 %", "3 Mo", "Supprimer a.txt ?", "Utiliser « x »"]);
-    expect(date(new Date(2026, 11, 31), { day: "numeric", month: "long" })).toBe("31 décembre");
-    expect([0, 1, 2].map(n => tr("brain.score.answers", { n }))).toEqual(["0 réponse", "1 réponse", "2 réponses"]);
+    // The spaces are no-break ones, so a sign never starts a line alone. Intl picks its own for "%", which may be the narrow one.
+    expect(all()[0]).toMatch(/^43[\u00a0\u202f]%$/);
+    expect(all().slice(1)).toEqual(["3\u00a0Mo", "Supprimer a.txt\u00a0?", "Utiliser «\u00a0x\u00a0»"]);
+    expect(day()).toBe("31 décembre");
+    expect(answers()).toEqual(["0 réponse", "1 réponse", "2 réponses"]);
     setLanguage("en");
     expect(all()).toEqual(["43%", "3 MB", "Delete a.txt?", "Use “x”"]);
+    expect(day()).toBe("December 31");
+    expect(answers()).toEqual(["0 answers", "1 answer", "2 answers"]);
     setLanguage("pt-BR");
     expect(all()).toEqual(["43%", "3 MB", "Apagar a.txt?", "Usar “x”"]);
+    expect(day()).toBe("31 de dezembro");
+    expect(answers()).toEqual(["0 resposta", "1 resposta", "2 respostas"]);
   } finally {
     setLanguage("pt-BR");
   }
@@ -105,9 +112,12 @@ test("without a choice, the browser's language is used when the dashboard has it
   }
 });
 
-test("French is offered on My account, and is saved to it", async () => {
-  const asked: string[] = [];
-  server.answer = path => { asked.push(path); return ANSWERS[path] ?? {}; };
+test("French is offered on My account, which sends it to the account", async () => {
+  const sent: unknown[] = [];
+  server.answer = (path, body) => {
+    if (path === "/api/auth/update-user") sent.push(JSON.parse(body ?? "null"));
+    return ANSWERS[path] ?? {};
+  };
   history.replaceState(null, "", "/conta");
   const dashboard = makeDashboard();
   render(<App {...dashboard} />);
@@ -117,7 +127,7 @@ test("French is offered on My account, and is saved to it", async () => {
     expect(language()).toBe("fr");
     expect(document.documentElement.lang).toBe("fr-FR");
     expect(localStorage.getItem("pockon:language")).toBe("fr");
-    await waitFor(() => expect(asked).toContain("/api/auth/update-user"));
+    await waitFor(() => expect(sent).toEqual([{ language: "fr" }]));
   } finally {
     cleanup();
     dashboard.router.dispose();
