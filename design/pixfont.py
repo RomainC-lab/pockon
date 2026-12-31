@@ -1,8 +1,8 @@
 """Pockon Pixel: the gadget's pixel font, on a 5 x 7 grid like the logo's cells.
 
-Capitals, digits, the punctuation the screens use and the Portuguese accents. Each glyph is 7 rows of cap height;
-accents sit in 2 rows above (row -2 and -1), the cedilla in 1 row below. Draw at a whole number of screen pixels per
-dot: 2 for labels, 3 for titles, 6 or more for big numbers."""
+Capitals, digits, the punctuation the screens use and the Portuguese and French accents. Each glyph is 7 rows of cap
+height; accents sit in 2 rows above (row -2 and -1), the cedilla in 1 row below. Draw at a whole number of screen pixels
+per dot: 2 for labels, 3 for titles, 6 or more for big numbers."""
 
 G = {
     "A": [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
@@ -56,14 +56,17 @@ G = {
     ")": ["#.", ".#", ".#", ".#", ".#", ".#", "#."],
     "°": [".#.", "#.#", ".#.", "...", "...", "...", "..."],
     "·": [".", ".", ".", "#", ".", ".", "."],
+    "Œ": [".######", "#..#...", "#..#...", "#..###.", "#..#...", "#..#...", ".######"],
 }
 
 # Accents: two rows above the capital (5 wide, centered on the glyph).
 ACCENT = {"acute": ["...#.", "..#.."], "grave": [".#...", "..#.."], "circ": ["..#..", ".#.#."],
-          "tilde": [".#..#", "#.##."]}
+          "tilde": [".#..#", "#.##."], "uml": [".#.#.", "....."]}
 ACCENTED = {"Á": ("A", "acute"), "À": ("A", "grave"), "Â": ("A", "circ"), "Ã": ("A", "tilde"),
             "É": ("E", "acute"), "Ê": ("E", "circ"), "Í": ("I", "acute"), "Ó": ("O", "acute"),
-            "Ô": ("O", "circ"), "Õ": ("O", "tilde"), "Ú": ("U", "acute")}
+            "Ô": ("O", "circ"), "Õ": ("O", "tilde"), "Ú": ("U", "acute"),
+            "È": ("E", "grave"), "Ë": ("E", "uml"), "Î": ("I", "circ"), "Ï": ("I", "uml"),
+            "Ù": ("U", "grave"), "Û": ("U", "circ")}
 
 
 def glyph(ch):

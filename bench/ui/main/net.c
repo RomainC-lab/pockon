@@ -75,8 +75,10 @@ static esp_netif_t *ap_netif;
   extern const char name##_start[] asm("_binary_setup_" symbol "_gz_start"), name##_end[] asm("_binary_setup_" symbol "_gz_end")
 PAGE(page_pt_br, "pt_BR");
 PAGE(page_en, "en");
+PAGE(page_fr, "fr");
 static const struct { const char *from, *to; } pages[PK_LANGS] = {
-    [PK_LANG_PT_BR] = {page_pt_br_start, page_pt_br_end}, [PK_LANG_EN] = {page_en_start, page_en_end}};
+    [PK_LANG_PT_BR] = {page_pt_br_start, page_pt_br_end}, [PK_LANG_EN] = {page_en_start, page_en_end},
+    [PK_LANG_FR] = {page_fr_start, page_fr_end}};
 
 // The networks around, looked for before the gadget's own one opens: a radio that looks for networks hears nobody else,
 // and a phone would wait for its page meanwhile. The page asks for another look with its button.

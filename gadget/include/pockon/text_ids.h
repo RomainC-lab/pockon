@@ -5,6 +5,7 @@
 typedef enum {
   PK_LANG_PT_BR,
   PK_LANG_EN,
+  PK_LANG_FR,
   PK_LANGS
 } pk_lang_t;
 

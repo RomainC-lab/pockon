@@ -20,7 +20,7 @@ idf_component_register(SRCS "main.c" "remote.c" "board_${board}.c" "net.c" "port
 idf_build_get_property(python PYTHON)
 set(page "${CMAKE_CURRENT_LIST_DIR}/../../../gadget/web/setup.html")
 set(pack "${CMAKE_CURRENT_LIST_DIR}/../../../tools/pack_page.py")
-foreach(language pt-BR en)
+foreach(language pt-BR en fr)
   set(packed "${CMAKE_CURRENT_BINARY_DIR}/setup.${language}.gz")
   add_custom_command(OUTPUT "${packed}" COMMAND ${python} "${pack}" "${page}" ${language} "${packed}"
                      DEPENDS "${page}" "${pack}" VERBATIM)

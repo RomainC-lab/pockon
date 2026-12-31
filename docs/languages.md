@@ -4,7 +4,9 @@
 
 Pockon starts with two languages: English (`en`) and Brazilian Portuguese (`pt-BR`). The core decides which one the
 gadget shows, and everyone else follows it: the core's own screens, every plugin, and every client. Code, comments
-and logs are always in English, whatever language the gadget shows.
+and logs are always in English, whatever language the gadget shows. The gadget also speaks French (`fr`), from the
+community; the service and the dashboard do not yet, so the service's fixed texts reach a gadget in French in English.
+What the assistant answers there is in French, and so are the minutes of a recording.
 
 ## Dashboard
 
@@ -63,7 +65,7 @@ translations/pt-BR.json
 
 ## The core's texts
 
-`gadget/translations/en.json` and `pt-BR.json`. `python3 tools/translations.py` makes `text_ids.h` (one id a key) and
+`gadget/translations/en.json`, `pt-BR.json` and `fr.json`. `python3 tools/translations.py` makes `text_ids.h` (one id a key) and
 `text_table.c` from them: constant tables that stay in the flash, so a language costs no RAM and changing it is one
 byte. The code asks for a text by its id:
 
@@ -72,7 +74,7 @@ pk_text(fb, pk_t(TX_APP_TIMER), …);
 pk_say(buf, sizeof buf, TX_DATE, weekday, month, PK_NUM(day));  // the number of values is checked when compiling
 ```
 
-- Order, not only words: "Sat, December 20" and "Sáb, 20 de dezembro" are the same key, `date`.
+- Order, not only words: "Sat, December 20", "Sáb, 20 de dezembro" and "Samedi 20 décembre" are the same key, `date`.
 - What is kept to be shown later (why a network failed, why an update did not install) is kept as the id and its values
   (`pk_note_t`), never as words: it is always in the language of who reads it now.
 - `page.` keys are the setup page's (`design/web.py` puts them in it) and `sim.` ones the simulator's. The firmware
